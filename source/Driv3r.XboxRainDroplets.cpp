@@ -34,7 +34,10 @@ void Init()
         }
     }; injector::MakeInline<EndSceneHook>(pattern.get_first(0));
 
-    pattern = hook::pattern("8B 83 ? ? ? ? 83 EC 38");
+    // Every IDirect3DDevice9::Reset of the game: the lost-device reset, the display mode change and the back
+    // buffer resize. The drops' D3DPOOL_DEFAULT resources must be gone before each, or Reset fails. Each site
+    // loads the device with mov eax, [ebx+158h] right before the call; the patterns of the last two end on that
+    // load, since Fusion Fix hooks the code right after it.
     struct ResetHook
     {
         void operator()(injector::reg_pack& regs)
@@ -43,7 +46,15 @@ void Init()
             WaterDrops::Reset();
             CSnow::Reset();
         }
-    }; injector::MakeInline<ResetHook>(pattern.get_first(0), pattern.get_first(6));
+    };
+    pattern = hook::pattern("8B 83 ? ? ? ? 83 EC 38");
+    injector::MakeInline<ResetHook>(pattern.get_first(0), pattern.get_first(6));
+
+    pattern = hook::pattern("8D 43 14 50 8B C3 E8 ? ? ? ? 8B 83 ? ? ? ?");
+    injector::MakeInline<ResetHook>(pattern.get_first(11), pattern.get_first(17));
+
+    pattern = hook::pattern("89 4D 00 8D 54 24 ? 89 44 24 ? 8B 83 ? ? ? ?");
+    injector::MakeInline<ResetHook>(pattern.get_first(11), pattern.get_first(17));
 
     pattern = hook::pattern("8D 95 ? ? ? ? 52 68 ? ? ? ? 56 E8 ? ? ? ? 83 C4 0C E9 ? ? ? ? 6A 0A");
     struct RainHook

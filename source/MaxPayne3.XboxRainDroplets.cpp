@@ -78,10 +78,13 @@ void Init()
     // the scripts). Both are scaled by how far the camera is outside, the smoothed exposure the weather uses for
     // all of its rain and snow. Unlike the game, the drops don't wait for the camera to look up into the sky: a
     // lens gets wet looking ahead too.
-    pattern = hook::pattern("F3 0F 10 86 ? ? ? ? 0F 2F C5 B3 01 77 0D F3 0F 10 86 ? ? ? ? 0F 2F C5 76 26 33 C0 EB 03 8D 49 00 80 BC 06 ? ? ? ? 00 75 13");
+    pattern = hook::pattern("F3 0F 10 86 ? ? ? ? 0F 2F C5 B3 01 77 0D F3 0F 10 86 ? ? ? ? 0F 2F C5 76");
     static auto nRainOffset = *pattern.get_first<uint32_t>(4);
     static auto nSnowOffset = *pattern.get_first<uint32_t>(19);
-    static auto nSkyProbesOffset = *pattern.get_first<uint32_t>(38);
+
+    // The probe loop follows, aligned with padding in 1.0.0.255 only
+    pattern = hook::pattern("80 BC 06 ? ? ? ? 00 75 13 40 83 F8 05 7C F0");
+    static auto nSkyProbesOffset = *pattern.get_first<uint32_t>(3);
 
     pattern = hook::pattern("E8 ? ? ? ? 85 C0 74 14 E8 ? ? ? ? 8B C8 E8 ? ? ? ? 84 C0 0F 85 ? ? ? ? 84 DB 0F 84 ? ? ? ? 80 3D ? ? ? ? 00");
     static auto GetCutsceneManager = injector::GetBranchDestination(pattern.get_first(0));
@@ -208,10 +211,14 @@ void Init()
         WaterDrops::Render();
     });
 
-    pattern = hook::pattern("FF D2 8B 06 8B 90 ? ? ? ? 8B CE FF D2 A1 ? ? ? ? 8B 08");
+    // The device fills its present parameters right before every IDirect3DDevice9::Reset: the lost-device
+    // recovery, the display mode change and the other mode switch. The drops' D3DPOOL_DEFAULT resources must be
+    // gone before each, or Reset fails. Direct3D 11 fills them too, on a resize, and has nothing to release here.
+    pattern = hook::pattern("51 53 6A 38 6A 00 68 ? ? ? ? E8");
     static auto D3D9onReset = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& ctx)
     {
-        WaterDrops::Reset();
+        if (Xrd::GetRenderer() == Xrd::RENDERER_D3D9)
+            WaterDrops::Reset();
     });
 
     pattern = hook::pattern("D9 05 ? ? ? ? 8B 10 51");

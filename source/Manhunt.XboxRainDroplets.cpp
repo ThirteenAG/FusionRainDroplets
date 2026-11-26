@@ -53,6 +53,9 @@ void Init()
         }
     }; injector::MakeInline<RainDropletsHook>(0x476109);
 
+    // Every IDirect3DDevice8::Reset of the game: the drops' D3DPOOL_DEFAULT textures must be gone before it, or it
+    // fails and the game goes on with a device that has no surfaces (crashes on a window resize or a lost device).
+    // Each site loads the device with mov eax, [RwD3DDevice] right before the call.
     struct ResetHook
     {
         void operator()(injector::reg_pack& regs)
@@ -60,7 +63,9 @@ void Init()
             regs.eax = *(uint32_t*)pDev;
             WaterDrops::Reset();
         }
-    }; injector::MakeInline<ResetHook>(0x64169A);
+    };
+    for (auto address : { 0x640C77, 0x641050, 0x64169A, 0x641706, 0x6425A5, 0x642C14, 0x642E24 })
+        injector::MakeInline<ResetHook>(address);
 
     hb_CreateFxSystem.fun = injector::MakeCALL(0x494BA4, CreateFxSystem, true).get();
     hb_CreateFxSystem.fun = injector::MakeCALL(0x4B55AA, CreateFxSystem, true).get();

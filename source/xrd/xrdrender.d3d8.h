@@ -113,6 +113,10 @@ namespace Xrd
         {
             if (pBackend9)
                 pBackend9->Reset();
+            // A device that is lost, or whose last reset failed, has dropped its shaders already and crashes when
+            // asked to delete one: the handles are only forgotten then.
+            if (pDevice && FAILED(pDevice->TestCooperativeLevel()))
+                pDropShader = pBlurShader = pLightShader = pFadeShader = pFlakeShader = 0;
             ReleaseResources();
             // a target handed over before the reset may be gone with it
             pTargetOverride = nullptr;

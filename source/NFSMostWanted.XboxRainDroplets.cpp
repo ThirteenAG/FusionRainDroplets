@@ -186,12 +186,15 @@ void Init()
     
     auto pattern = hook::pattern("A1 ? ? ? ? 8B 10 68 ? ? ? ? 50 FF 52 40");
     pDev = *pattern.get_first<LPDIRECT3DDEVICE9*>(1);
-    // Before the device is reset. The instruction that loads the device is left alone (other plugins look
-    // for it), the hook sits on the next one
-    static auto ResetHook = safetyhook::create_mid(pattern.get_first(5), [](SafetyHookContext& regs)
+
+    // The device is reset twice in a row, then retried on failure with other settings; nothing is drawn in
+    // between, so the drops are released before the first, where the game releases its own resources. The
+    // code around the first reset is left alone (Fusion Fix hooks it).
+    pattern = hook::pattern("E8 ? ? ? ? A0 ? ? ? ? 84 C0 74 ? A1 ? ? ? ? 85 C0 74 ? 8B 08 50 FF 51 30 C6 05 ? ? ? ? 00 B9 ? ? ? ? E8");
+    static auto ResetHook = safetyhook::create_mid(pattern.get_first(36), [](SafetyHookContext& regs)
     {
         WaterDrops::Reset();
-    }); //0x6DB172
+    }); //0x6DB144
 
     pattern = hook::pattern("D9 9E F0 33 00 00");
     struct RainIntensityHook

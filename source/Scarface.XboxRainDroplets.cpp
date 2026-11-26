@@ -164,6 +164,11 @@ public:
         SafeRelease(&ms_blurps);
         SafeRelease(&ms_blurvs);
         SafeRelease(&ms_quadVertexDecl);
+        // The copy of the frame is a D3DPOOL_DEFAULT target and the back buffer is held as well: both have to go
+        // before the device is reset, or the reset fails (the game then waits for the device forever)
+        SafeRelease(&ms_surf);
+        SafeRelease(&ms_tex);
+        SafeRelease(&ms_bbuf);
         ms_initialised = 0;
     }
 };
@@ -462,6 +467,18 @@ void Init()
     hb_sub_654B20.fun = injector::MakeCALL(pattern.get_first(2), sub_654B20, true).get();
     pattern = hook::pattern("E8 ? ? ? ? 8B 06 8B 08 53");
     hb_sub_654B20.fun = injector::MakeCALL(pattern.get_first(0), sub_654B20, true).get();
+
+    // The wait after a failed Present resets the device every 500 ms until it is back, without releasing anything
+    // first: neither the drops nor the game's own D3DPOOL_DEFAULT targets, so it never succeeds unless a focus
+    // change released them. The release of the lost device goes first here, as the game does it on a mode change;
+    // it releases once and then does nothing until the device is restored. The hook sits on the test of the
+    // cooperative level, before the reset itself (Fusion Fix hooks that one).
+    pattern = hook::pattern("E8 ? ? ? ? 81 FE 69 08 76 88 75");
+    static auto WaitForDeviceResetHook = safetyhook::create_mid(pattern.get_first(5), [](SafetyHookContext& regs)
+    {
+        if ((HRESULT)regs.esi == D3DERR_DEVICENOTRESET)
+            sub_654B20();
+    });
 
     pattern = hook::pattern("8B 88 ? ? ? ? 8B 11 83 C0 34");
     struct SetPositionHook
