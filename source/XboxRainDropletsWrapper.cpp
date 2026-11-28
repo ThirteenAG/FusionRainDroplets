@@ -44,6 +44,9 @@
 #define DELAYED_BIND 10000ms
 #include "FusionDxHook.h"
 
+
+
+
 extern "C" __declspec(dllexport) void InitializeASI()
 {
     static std::once_flag flag;
@@ -58,12 +61,20 @@ extern "C" __declspec(dllexport) void InitializeASI()
 
         };
 
+        // Windows runs Direct3D 8 on a Direct3D 9 device of its own: a game of
+        // Direct3D 8 reaches both hooks every frame, and drawing in both would
+        // switch the renderer back and forth (and build it anew) twice a frame.
+        // Once the Direct3D 9 device under it draws, the drops are drawn there only.
+        static std::atomic<bool> bD3D9Draws = false;
+
         // -------------------------------------------------------------------
         // Direct3D 8
         // -------------------------------------------------------------------
         #if FUSIONDXHOOK_INCLUDE_D3D8
         FusionDxHook::D3D8::onPresentEvent += [](D3D8_LPDIRECT3DDEVICE8 pDevice)
         {
+            if (bD3D9Draws)
+                return;
             Xrd::Init(Xrd::RENDERER_D3D8, pDevice);
 
             WaterDrops::Process();
@@ -86,9 +97,83 @@ extern "C" __declspec(dllexport) void InitializeASI()
         // -------------------------------------------------------------------
         // Direct3D 9
         // -------------------------------------------------------------------
+        // Games end scenes on their own textures too (shadows, reflections, post
+        // effects): the drops go into the first scene of a frame that ends on the
+        // back buffer. A game that ends its scenes on a texture of the screen's
+        // size (and copies or draws it to the back buffer, or keeps it for the
+        // next frame) gets the drops on the back buffer just before it is shown.
         #if FUSIONDXHOOK_INCLUDE_D3D9
+        static bool bD3D9Drawn = false;
+        static bool bD3D9Screen = false;
+
+        FusionDxHook::D3D9::onPresentEvent += [](LPDIRECT3DDEVICE9 pDevice)
+        {
+            const bool bPending = !bD3D9Drawn && bD3D9Screen;
+            bD3D9Screen = false;
+            if (!bPending)
+            {
+                bD3D9Drawn = false;
+                return;
+            }
+
+            IDirect3DSurface9* pBackBuffer = nullptr;
+            if (FAILED(pDevice->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &pBackBuffer)) || !pBackBuffer)
+            {
+                bD3D9Drawn = false;
+                return;
+            }
+            IDirect3DSurface9* pTarget = nullptr;
+            pDevice->GetRenderTarget(0, &pTarget);
+            D3DVIEWPORT9 viewport{};
+            pDevice->GetViewport(&viewport);
+
+            // A scene of its own, on the back buffer; its EndScene doesn't draw again
+            bD3D9Drawn = true;
+            bD3D9Draws = true;
+            if (SUCCEEDED(pDevice->BeginScene()))
+            {
+                pDevice->SetRenderTarget(0, pBackBuffer);
+                Xrd::Init(Xrd::RENDERER_D3D9, pDevice);
+                WaterDrops::Process();
+                WaterDrops::Render();
+                pDevice->EndScene();
+            }
+            if (pTarget)
+            {
+                pDevice->SetRenderTarget(0, pTarget);
+                pTarget->Release();
+            }
+            pDevice->SetViewport(&viewport);
+            pBackBuffer->Release();
+            bD3D9Drawn = false;
+        };
+
         FusionDxHook::D3D9::onEndSceneEvent += [](LPDIRECT3DDEVICE9 pDevice)
         {
+            if (bD3D9Drawn)
+                return;
+
+            IDirect3DSurface9* pBackBuffer = nullptr;
+            if (FAILED(pDevice->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &pBackBuffer)) || !pBackBuffer)
+                return;
+
+            IDirect3DSurface9* pTarget = nullptr;
+            bool bBackBuffer = false;
+            if (SUCCEEDED(pDevice->GetRenderTarget(0, &pTarget)) && pTarget)
+            {
+                D3DSURFACE_DESC target{}, screen{};
+                bBackBuffer = pTarget == pBackBuffer;
+                if (!bBackBuffer && SUCCEEDED(pTarget->GetDesc(&target)) && SUCCEEDED(pBackBuffer->GetDesc(&screen)) &&
+                    target.Width == screen.Width && target.Height == screen.Height)
+                    bD3D9Screen = true;
+                pTarget->Release();
+            }
+            pBackBuffer->Release();
+            if (!bBackBuffer)
+                return;
+
+            bD3D9Drawn = true;
+            bD3D9Draws = true;
             Xrd::Init(Xrd::RENDERER_D3D9, pDevice);
 
             WaterDrops::Process();

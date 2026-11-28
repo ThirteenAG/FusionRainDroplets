@@ -28,17 +28,31 @@
 #include <injector\assembly.hpp>
 
 // Xbox Rain Droplets is now Fusion Rain Droplets: when the old <Game>.XboxRainDroplets.asi loads next to this plugin,
-// the player is told to delete it and the game closes (both would draw the drops)
+// the player is told to delete it and the game closes (both would draw the drops). The same goes for two copies of
+// this plugin.
 inline void RegisterOldPluginCheck()
 {
-    static std::wstring oldName = []()
+    HMODULE self = nullptr;
+    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+        reinterpret_cast<LPCWSTR>(&RegisterOldPluginCheck), &self);
+    wchar_t selfPath[MAX_PATH]{};
+    GetModuleFileNameW(self, selfPath, MAX_PATH);
+
+    // A second copy of the plugin in another folder (the game folder and scripts, say) would hook the same code
+    // again and find it already hooked by the first one
+    if (HMODULE first = GetModuleHandleW(std::filesystem::path(selfPath).filename().c_str()); first && first != self)
     {
-        HMODULE module = nullptr;
-        GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
-            reinterpret_cast<LPCWSTR>(&RegisterOldPluginCheck), &module);
-        wchar_t path[MAX_PATH]{};
-        GetModuleFileNameW(module, path, MAX_PATH);
-        auto name = std::filesystem::path(path).filename().wstring();
+        wchar_t firstPath[MAX_PATH]{};
+        GetModuleFileNameW(first, firstPath, MAX_PATH);
+        const auto text = std::wstring(L"Fusion Rain Droplets is installed twice:\n\n") + firstPath + L"\n" + selfPath +
+            L"\n\nPlease delete one of them. The game will now close.";
+        MessageBoxW(nullptr, text.c_str(), L"Fusion Rain Droplets", MB_OK | MB_ICONWARNING | MB_TOPMOST | MB_SETFOREGROUND);
+        ExitProcess(0);
+    }
+
+    static std::wstring oldName = [&]()
+    {
+        auto name = std::filesystem::path(selfPath).filename().wstring();
         constexpr std::wstring_view newName = L"FusionRainDroplets";
         if (auto pos = name.find(newName); pos != std::wstring::npos)
             name.replace(pos, newName.size(), L"XboxRainDroplets");
@@ -331,6 +345,10 @@ public:
     static inline uint32_t fps = 0;
     static inline float* fTimeStep;
     static inline bool isPaused = false;
+    // A menu of the game is open: a fix that knows the menus of its game says so through the
+    // FusionRainDroplets_SetMenuOpen export. The drops are not drawn over a menu and wait for it to
+    // close, the same in every game.
+    static inline std::atomic<bool> bMenuOpen = false;
     static inline float ms_scaling;
     #define SC(x) ((int32_t)((x)*ms_scaling))
     static inline float ms_xOff;
@@ -833,7 +851,7 @@ public:
 
         // A game that is paused has stopped its clock, and the glass stops with
         // it: what is on it stays as it is until the game goes on.
-        if (isPaused)
+        if (isPaused || bMenuOpen)
             return;
 
         ProcessGlobalEmitters();
@@ -2880,7 +2898,7 @@ public:
     static inline void Render()
     {
         ApplyChangedSettings();
-        if (!bEnabled || !ms_enabled || ms_numDrops <= 0)
+        if (!bEnabled || !ms_enabled || ms_numDrops <= 0 || bMenuOpen)
             return;
 
         EnsureDevice();
@@ -2936,6 +2954,12 @@ public:
         Xrd::Render(ms_vertices.data(), (int32_t)(std::min)(ms_vertices.size(), (size_t)MaxQuads * 4), Xrd::PRIMITIVE_TRIANGLES);
     }
 };
+
+// For the fixes: while open is non-zero a menu of the game is on the screen, see WaterDrops::bMenuOpen
+extern "C" __declspec(dllexport) void __cdecl FusionRainDroplets_SetMenuOpen(int open)
+{
+    WaterDrops::bMenuOpen = open != 0;
+}
 
 // How a drop ages. Its time is counted in the units the effect has always
 // counted it in, two thousand to the second, and the life it was given is in
