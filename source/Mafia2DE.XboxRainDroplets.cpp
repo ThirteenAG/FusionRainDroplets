@@ -27,7 +27,21 @@ namespace Mafia2
 
     // The viewport the world is rendered into, see the camera manager: the camera
     // assigned to it is the one the frame is rendered with, in a cutscene too.
-    void* (*GetMainViewport)() = nullptr;
+    // The game's own getter reads the manager's list without checking it, and the
+    // manager is missing while menus run without a world, so the getter is done
+    // here in its two steps: the manager, then its viewport of the world.
+    void* (*GetCameraManager)() = nullptr;
+    void* (*GetViewports)(void* manager, int index) = nullptr;
+    constexpr ptrdiff_t ViewportsMain = 0x1A0;
+
+    void* GetMainViewport()
+    {
+        auto* manager = GetCameraManager();
+        if (!manager)
+            return nullptr;
+        auto* list = static_cast<uint8_t*>(GetViewports(manager, 1));
+        return list ? *reinterpret_cast<void**>(list + ViewportsMain) : nullptr;
+    }
     constexpr ptrdiff_t ViewportCamera = 0x30;
 
     // The view matrix of a C_Camera, the inverse of its world matrix: three rows
@@ -203,7 +217,7 @@ RwV3d gCameraPos = {};
 // The lens of the camera the frame is rendered with, out of its view matrix.
 static bool UpdateCamera()
 {
-    if (!Mafia2::GetMainViewport)
+    if (!Mafia2::GetCameraManager)
         return false;
 
     auto* viewport = static_cast<uint8_t*>(Mafia2::GetMainViewport());
@@ -459,7 +473,7 @@ namespace Diagnostics
         if (FILE* f = _wfopen(WaterDrops::ms_debugLogPath.c_str(), L"a"))
         {
             fprintf(f, "mafia2: found rain %d snow %d viewport %d raycast %d hud passes %d draws %d stopped '%s' rain %.3f snow %.3f covered %d roof %.2f renderer %d snowdrops %d camera %.1f %.1f %.1f drops %d hydrants %d of %d wet %.3f\n",
-                Weather::rain != nullptr, Weather::snow != nullptr, Mafia2::GetMainViewport != nullptr,
+                Weather::rain != nullptr, Weather::snow != nullptr, Mafia2::GetCameraManager != nullptr,
                 Mafia2::RayCast != nullptr, hudPasses, draws, stopped, rain, snow, covered, Cover::distance, initialised,
                 WaterDrops::bEnableSnow, gCameraPos.x, gCameraPos.y, gCameraPos.z, WaterDrops::ms_numDrops,
                 Hydrants::Count(), Hydrants::Broken(), Hydrants::Wetness(gCameraPos));
@@ -584,7 +598,10 @@ void Init()
 
     pattern = hook::pattern("48 83 EC 28 E8 ? ? ? ? 48 8B C8 BA 01 00 00 00 E8 ? ? ? ? 48 85 C0 74 ? 48 8B 80 A0 01 00 00");
     if (!pattern.empty())
-        Mafia2::GetMainViewport = pattern.get_first<void*()>(0);
+    {
+        Mafia2::GetCameraManager = Relative<void*()>(pattern.get_first<uint8_t>(5));
+        Mafia2::GetViewports = Relative<void*(void*, int)>(pattern.get_first<uint8_t>(18));
+    }
 
     // the pause of the game, where it is paused
     pattern = hook::pattern("48 8B 0D ? ? ? ? B2 01 E8 ? ? ? ? C6 43 08 01");
