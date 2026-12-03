@@ -44,6 +44,16 @@
 #define DELAYED_BIND 10000ms
 #include "FusionDxHook.h"
 
+// Off leaves the device alone: no scene, target or state of the wrapper's own. Settings changes are still
+// picked up here, so the drops come back when they are turned on again.
+static bool DropsOn()
+{
+    WaterDrops::ApplyChangedSettings();
+    if (!WaterDrops::bEnabled && WaterDrops::ms_numDrops > 0)
+        WaterDrops::Clear();
+    return WaterDrops::bEnabled;
+}
+
 
 
 
@@ -73,7 +83,7 @@ extern "C" __declspec(dllexport) void InitializeASI()
         #if FUSIONDXHOOK_INCLUDE_D3D8
         FusionDxHook::D3D8::onPresentEvent += [](D3D8_LPDIRECT3DDEVICE8 pDevice)
         {
-            if (bD3D9Draws)
+            if (bD3D9Draws || !DropsOn())
                 return;
             Xrd::Init(Xrd::RENDERER_D3D8, pDevice);
 
@@ -110,7 +120,7 @@ extern "C" __declspec(dllexport) void InitializeASI()
         {
             const bool bPending = !bD3D9Drawn && bD3D9Screen;
             bD3D9Screen = false;
-            if (!bPending)
+            if (!bPending || !DropsOn())
             {
                 bD3D9Drawn = false;
                 return;
@@ -150,7 +160,7 @@ extern "C" __declspec(dllexport) void InitializeASI()
 
         FusionDxHook::D3D9::onEndSceneEvent += [](LPDIRECT3DDEVICE9 pDevice)
         {
-            if (bD3D9Drawn)
+            if (bD3D9Drawn || !DropsOn())
                 return;
 
             IDirect3DSurface9* pBackBuffer = nullptr;
