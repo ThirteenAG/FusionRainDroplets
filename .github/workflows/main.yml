@@ -4,6 +4,10 @@ on:
   workflow_dispatch:
   push:
 
+permissions:
+  contents: write
+  id-token: write      # GitHub Actions OIDC token: publishes the settings descriptions to fusionfix.io
+
 jobs:
   build:
     runs-on: windows-2025-vs2026
@@ -417,3 +421,20 @@ jobs:
           tag: sr2
           bodyFile: .github/docs/sr2.md
           artifacts: bin/SR2.FusionRainDroplets.zip
+
+      # The settings description inside each plugin, published to fusionfix.io (its plugin ids): dev for this commit,
+      # release after the release steps above replaced the assets (the site checks the zip against the release's).
+      # A refused upload only warns.
+      - name: Publish the settings descriptions to fusionfix.io
+        if: github.repository == 'ThirteenAG/FusionRainDroplets' && github.ref_name == 'master' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        continue-on-error: true
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FIXES: Driv3r.FusionRainDroplets,DriverParallelLines.FusionRainDroplets,GTA3.FusionRainDroplets,GTA3DE.FusionRainDroplets,GTAIV.FusionRainDroplets,GTASA.FusionRainDroplets,GTASADE.FusionRainDroplets,GTAVC.FusionRainDroplets,GTAVCDE.FusionRainDroplets,KingKongGamersEdition.FusionRainDroplets,Mafia.FusionRainDroplets,Manhunt.FusionRainDroplets,MaxPayne.FusionRainDroplets,MaxPayne2.FusionRainDroplets,MaxPayne3.FusionRainDroplets,NFSCarbon.FusionRainDroplets,NFSMostWanted.FusionRainDroplets,NFSUnderground.FusionRainDroplets,NFSUnderground2.FusionRainDroplets,PCSX2F.FusionRainDroplets,PPSSPP.FusionRainDroplets,SR2.FusionRainDroplets,Scarface.FusionRainDroplets,SplinterCell.FusionRainDroplets,SplinterCellBlacklist.FusionRainDroplets,SplinterCellChaosTheory.FusionRainDroplets,SplinterCellDoubleAgent.FusionRainDroplets,SplinterCellPandoraTomorrow.FusionRainDroplets,TrueCrimeNewYorkCity.FusionRainDroplets,TrueCrimeStreetsofLA.FusionRainDroplets,UltimateSpiderMan.FusionRainDroplets
+        run: |
+          python -m pip install --quiet pefile==2024.8.26
+          python .github/publish-settings.py --channel dev --zips "bin/*.zip" --fixes $env:FIXES
+          $dev = $LASTEXITCODE
+          python .github/publish-settings.py --channel release --zips "bin/*.zip" --fixes $env:FIXES
+          if ($dev -ne 0 -or $LASTEXITCODE -ne 0) { exit 1 }
