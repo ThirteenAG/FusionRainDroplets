@@ -115,7 +115,9 @@ bool Stories()
         TheCamera = GetAbsoluteAddress(ptr_8819700, 0, 4);
         profile = { TheCamera, 0xAB0, dword_8B8EE20, 0x131, 0, dword_8B5E180, dword_8B5E9D0, dword_8B5E9D4, dword_8B303A7, dword_8B58DF0, 0, false };
         particle = pattern.get(0, "F4 00 B0 AF 25 80 80 00 20 01 A4 8F", -4);
-        render = pattern.get(0, "06 00 04 34 54 00 B4 E7 58 00 B6 E7", -4);
+        // As above, the entry of Render2DStuff may be replaced already, so it is located
+        // by the register saves behind it.
+        render = pattern.get(0, "5C 00 B8 E7 60 00 B0 AF 64 00 B1 AF 68 00 B2 AF", -16);
         listPosition = GetAbsoluteAddress(pattern.get(0, "F0 FF 12 24 ? ? ? ? 24 90 92 00 20 00 06 34", -12));
     }
     uintptr_t phase = FrameCall(render);

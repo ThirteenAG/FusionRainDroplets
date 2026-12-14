@@ -482,7 +482,17 @@ static bool LookUpGuest()
     SendMessageTimeout(hWnd, WM_USER_GET_MODULE_INFO, (WPARAM)"PPSSPP.XboxRainDroplets", 3, SMTO_NORMAL, 10L, &moduleResult);
 
     const uint64_t moduleInfo = (uint64_t)moduleResult;
-    gGuest.moduleAddress = (uint32_t)(moduleInfo & 0xFFFFFFFF);
+    const uint32_t moduleAddress = (uint32_t)(moduleInfo & 0xFFFFFFFF);
+
+    // A game that starts another executable of its own, or another game, loads the plugin of the
+    // guest again, and its block is somewhere else from then on.
+    if (moduleAddress != gGuest.moduleAddress)
+    {
+        gGuest.blockAddress = 0;
+        searches = 0;
+    }
+
+    gGuest.moduleAddress = moduleAddress;
     gGuest.moduleSize = (uint32_t)((moduleInfo >> 32) & 0x7FFFFFFF);
 
     if ((moduleInfo >> 63) == 0 || !gGuest.moduleAddress || !gGuest.moduleSize)
