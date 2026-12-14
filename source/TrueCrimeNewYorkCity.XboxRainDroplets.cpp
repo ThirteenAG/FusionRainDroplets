@@ -119,6 +119,10 @@ void Init()
     pattern = hook::pattern("F3 0F 11 15 ? ? ? ? 77");
     static float* fRainIntensity = *pattern.get_first<float*>(4);
 
+    // What falls at that intensity: 0 rain, 1 snow, 2 hail
+    pattern = hook::pattern("83 3D ? ? ? ? 01 0F 84 ? ? ? ? 33 DB 8D 86");
+    static int32_t* nRainType = *pattern.get_first<int32_t*>(2);
+
     pattern = hook::pattern("A1 ? ? ? ? 8B 10 8D 4C 24 ? 51 50");
     static LPDIRECT3DDEVICE8* pDevice = *pattern.get_first<LPDIRECT3DDEVICE8*>(1);
 
@@ -158,6 +162,13 @@ void Init()
         WaterDrops::pos.x = posX;
         WaterDrops::pos.y = posY;
         WaterDrops::pos.z = posZ;
+
+        // The lens goes back to drops when it rains again or once the last flake is gone,
+        // so that the water of the hydrants is no flakes
+        if (WaterDrops::ms_rainIntensity > 0.0f)
+            WaterDrops::SetSnow(*nRainType == 1);
+        else if (WaterDrops::ms_numDrops == 0)
+            WaterDrops::SetSnow(false);
 
         Xrd::Init(XRD_DEVICE_RENDERER, *pDevice);
         WaterDrops::Process();

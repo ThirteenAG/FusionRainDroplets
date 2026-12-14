@@ -1,6 +1,7 @@
 // Direct3D 9, the API this game uses
 #define XRD_ENABLE_D3D9
 #include "xrd/xrd.h"
+#include "xrd/xrdstreaks.h"
 
 static uint32_t crc32_tab[] = {
   0x00000000, 0x77073096, 0xee0e612c, 0x990951ba, 0x076dc419, 0x706af48f,
@@ -243,10 +244,9 @@ void Init()
                 // How much rain falls was picked when the hour of the game was 0, and the
                 // hours it rains in were shuffled at the same moment. A session that
                 // starts before that midnight therefore never has any rain at all - not a
-                // drop of this effect, and not one of the snow module either, which is fed
-                // the same number, which is what "the rain is gone" looks like. The amount
-                // is picked as soon as the clock of the game is there instead, midnight
-                // only reshuffles the hours.
+                // drop on the lens and no streak in the world. The amount is picked as
+                // soon as the clock of the game is there instead, midnight only reshuffles
+                // the hours.
                 if (randomRainIntensity == 0.0f && timer > 1000)
                     randomRainIntensity = (1.0f - 0.65f) + WaterDrops::GetRandomFloat(0.65f);
 
@@ -263,31 +263,21 @@ void Init()
                 if (chanceofRain.at(hrs) && WaterDrops::pos.z >= -2.38793182f && (!bCamNoRain && !bCamNoRain2))
                 {
                     WaterDrops::ms_rainIntensity = randomRainIntensity;
-                    CSnow::targetSnow = randomRainIntensity;
+                    RainStreaks::targetRain = randomRainIntensity;
                 }
                 else
                 {
                     WaterDrops::ms_rainIntensity = 0.0f;
-                    CSnow::targetSnow = 0.0f;
-                    CSnow::Snow = 0.0f;
+                    RainStreaks::targetRain = 0.0f;
+                    RainStreaks::rain = 0.0f;
                 }
-
-                if (WaterDrops::bEnableSnow)
-                    CSnow::targetSnow = 1.0f;
             }
 
             Xrd::Init(XRD_DEVICE_RENDERER, pDevice);
             WaterDrops::Process();
             if (!bMenu && *dw6E8E18 != 256)
             {
-                if (WaterDrops::bEnableSnow)
-                    WaterDrops::ms_rainIntensity = 0.0f;
                 WaterDrops::Render();
-            }
-
-            if (!bMenu && *dw6E8E18 != 256)
-            {
-                static float ts = 0.0f;
 
                 static RwMatrix camMatrix;
                 camMatrix.right = { right.x, right.z, right.y };
@@ -302,18 +292,8 @@ void Init()
                 viewMatrix.at = *(RwV3d*)(dw9804F0 + 0x100 + 0x20);
                 viewMatrix.pos = *(RwV3d*)(dw9804F0 + 0x100 + 0x30);
 
-                // the snow module wants the frame time in milliseconds, and this is it
-                // whichever way this game counts its frames, see GetFrameTimeSeconds
-                ts = WaterDrops::GetFrameTimeSeconds() * 1000.0f;
-
-                // The near and far plane of the fixed function pipeline the original
-                // snow was drawn through. The particles are projected here instead and
-                // live tens of units around the camera, so a far plane of one unit
-                // clips the whole volume away: the effect has its own defaults now.
-                //CSnow::zn = 0.0f;
-                //CSnow::zf = 1.0f;
-
-                CSnow::AddSnow(WaterDrops::ms_fbWidth, WaterDrops::ms_fbHeight, &camMatrix, &viewMatrix, &ts, WaterDrops::bEnableSnow ? false : true);
+                // The game draws no rain of its own: the streaks are the rain in the world
+                RainStreaks::Draw(WaterDrops::ms_fbWidth, WaterDrops::ms_fbHeight, camMatrix, viewMatrix, WaterDrops::GetFrameTimeSeconds());
             }
         }
     }; injector::MakeInline<RenderHook>(pattern.get_first(0), pattern.get_first(6));

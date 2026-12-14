@@ -383,7 +383,7 @@ namespace Xrd
             // and expects what Direct3D does, where the clip space y grows
             // upwards and the viewport flips it. Vulkan flips it the other way
             // round, its clip space points down, so the y is inverted here. This
-            // is also what the world space snow needs, its matrix was built on
+            // is also what the world space rain needs, its matrix was built on
             // the processor with the same Direct3D convention.
             Matrix flip = Matrix::Identity();
             flip.m[1][1] = -1.0f;

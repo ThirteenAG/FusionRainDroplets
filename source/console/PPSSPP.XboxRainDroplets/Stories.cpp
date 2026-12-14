@@ -6,7 +6,7 @@ namespace
 StoryProfile profile;
 bool viceCity;
 uintptr_t TheCamera, dword_08BC9100, dword_08BB3C38, dword_08BB456C, dword_08BB4570, dword_08BB345C, dword_08BB194C;
-uintptr_t dword_8B8EE20, dword_8B5E180, dword_8B5E9D0, dword_8B5E9D4, dword_8B303A7, dword_8B58DF0;
+uintptr_t dword_8B8EE20, dword_8B5E180, dword_8B5E9D0, dword_8B5E9D4, dword_8B303A7, dword_8B58DF0, dword_8B5E4C0;
 uintptr_t listPosition;
 SafetyMipsMid particleHook;
 injector::hook_back<void()> nativeFrame;
@@ -113,7 +113,12 @@ bool Stories()
         dword_8B58DF0 = GetAbsoluteAddress(ptr_8AD1508, 0, 4);
         uintptr_t ptr_8819700 = pattern.get(0, "00 29 05 00 21 30 05 00 C0 28 05 00 21 30 C5 00 80 28 05 00 21 28 C5 00 21 20 A4 00 AC 01 84 84 10 00 05 34 ? ? ? ? 00 3F 04 3C", -12);
         TheCamera = GetAbsoluteAddress(ptr_8819700, 0, 4);
-        profile = { TheCamera, 0xAB0, dword_8B8EE20, 0x131, 0, dword_8B5E180, dword_8B5E9D0, dword_8B5E9D4, dword_8B303A7, dword_8B58DF0, 0, false };
+        // How hard it snows, as the game itself asks before it draws its 400 flakes
+        uintptr_t ptr_8934AB8 = pattern.get(0, "3E 60 14 46 00 00 00 00 05 00 00 45 C8 43 04 3C", -8);
+        if (!ptr_8934AB8)
+            return false;
+        dword_8B5E4C0 = GetAbsoluteAddress(ptr_8934AB8, 0, 4);
+        profile = { TheCamera, 0xAB0, dword_8B8EE20, 0x131, 0, dword_8B5E180, dword_8B5E9D0, dword_8B5E9D4, dword_8B303A7, dword_8B58DF0, 0, false, dword_8B5E4C0 };
         particle = pattern.get(0, "F4 00 B0 AF 25 80 80 00 20 01 A4 8F", -4);
         // As above, the entry of Render2DStuff may be replaced already, so it is located
         // by the register saves behind it.

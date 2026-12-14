@@ -229,10 +229,6 @@ struct VertexTex2
 #define DROPFVF (D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX2)
 #define RAD2DEG(x) (180.0f*(x)/M_PI)
 
-// The world space snow and rain streaks of the consoles (the old snow.h). It
-// needs the engine vector and matrix types above and nothing else, so it comes
-// with this header everywhere.
-#include "xrd/xrdsnow.h"
 #include "xrd/xrdlanding.h"
 
 class WaterDrop
@@ -424,7 +420,8 @@ public:
     static constexpr float SnowMaxScale = 2.7f;
     static constexpr float SnowShare = 0.15f;
     // How big the flakes are drawn and how many land, times the above:
-    // SNOW.Size and SNOW.Amount, settings for the editors (see LoadSettings).
+    // SNOW.Size and SNOW.Amount, settings for the editors of the games that have
+    // snow (see LoadSettings).
     static inline float fSnowSize = 1.0f;
     static inline float fSnowAmount = 1.0f;
     // The lens turns the velocity of a drop into its run over the picture, in
@@ -646,6 +643,7 @@ public:
     // any more; it is kept for the games and menus that set it.
     static inline bool bGravity = true;
     static inline bool bBloodDrops = true;
+    // Whether it snows, see SetSnow
     static inline bool bEnableSnow = false;
 
     // -----------------------------------------------------------------------
@@ -939,7 +937,6 @@ public:
         return HasSetting(id) ? XrdSettings().Bool(id) : value;
     }
 
-    // Every setting but snow, which SetSnow switches
     static inline void LoadSettings()
     {
         bEnabled = SettingBool("MAIN.Enabled", bEnabled);
@@ -974,7 +971,6 @@ public:
         bRadial = forwardIsUp;
 
         LoadSettings();
-        bEnableSnow = SettingBool("BONUS.EnableSnow", bEnableSnow);
 
         auto& settings = XrdSettings();
         if (!settings.Loaded())
@@ -1001,10 +997,6 @@ public:
             return;
 
         LoadSettings();
-        // the falling drops and their shapes follow snow, see SetSnow; a game that
-        // decides snow itself has no such setting and keeps its lens as it is
-        if (HasSetting("BONUS.EnableSnow"))
-            SetSnow(XrdSettings().Bool("BONUS.EnableSnow"));
         // the pools follow MaxDrops and MaxMovingDrops, which clears the lens when
         // they change, see ResizePools
         ResizePools();
@@ -2197,8 +2189,9 @@ public:
     // sign of it, and the backend of Direct3D 8 takes it off on the way in.
     static constexpr float AtlasLightMarker = Xrd::AtlasLightMarker;
 
-    // Switching the falling drops between rain and snow also switches the mask
-    // they are drawn with, the one loaded from the resources.
+    // What falls on the lens, drops of rain or flakes of snow: a game that has both
+    // says so whenever its weather changes, and one that says nothing has rain. It also
+    // switches the mask they are drawn with, the one loaded from the resources.
     static inline void SetSnow(bool enabled)
     {
         if (bEnableSnow == enabled)

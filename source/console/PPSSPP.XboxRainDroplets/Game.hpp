@@ -37,6 +37,7 @@ inline void PublishEvent(void* field, size_t size)
 inline void Publish()
 {
     memcpy(XboxRainDropletsData + PacketOffset, &packet, offsetof(Packet, splashPosition));
+    memcpy(XboxRainDropletsData + PacketOffset + offsetof(Packet, snow), &packet.snow, sizeof(packet.snow));
     // One-shot events: the host clears them once used, so each is published only once.
     uint32_t moving;
     memcpy(&moving, &packet.movingAmount, sizeof(moving));
@@ -45,7 +46,7 @@ inline void Publish()
     if (packet.fillAmount)
         PublishEvent(&packet.fillAmount, sizeof(packet.fillAmount));
     if (moving << 1)
-        PublishEvent(&packet.movingPosition, sizeof(Packet) - offsetof(Packet, movingPosition));
+        PublishEvent(&packet.movingPosition, offsetof(Packet, snow) - offsetof(Packet, movingPosition));
 }
 static_assert(PacketOffset + sizeof(Packet) <= 255);
 inline uintptr_t GetAbsoluteAddress(uintptr_t at, int hi = 0, int lo = 4)

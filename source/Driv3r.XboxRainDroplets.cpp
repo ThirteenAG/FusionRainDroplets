@@ -44,7 +44,6 @@ void Init()
         {
             regs.eax = *(uint32_t*)(regs.ebx + 0x158);
             WaterDrops::Reset();
-            CSnow::Reset();
         }
     };
     pattern = hook::pattern("8B 83 ? ? ? ? 83 EC 38");
@@ -91,7 +90,6 @@ void Init()
         }
     }; injector::MakeInline<CamNoRainHook>(pattern.get_first(0), pattern.get_first(8));
 
-    static RwMatrix GviewMatrix;
     static auto loc_5D1CAF = (uintptr_t)hook::get_pattern<uintptr_t>("83 EF 04 83 ED 01", 0);
     static auto dw8AFA60 = (uintptr_t*)dword_8AFA60;
     pattern = hook::pattern("C6 83 ? ? ? ? ? 83 EF 04 83 ED 01");
@@ -126,65 +124,7 @@ void Init()
                 Xrd::Init(XRD_DEVICE_RENDERER, pDevice);
                 WaterDrops::Process();
 
-                // The snow of this effect is a bonus and has nothing to do with the
-                // weather of the game: with it switched on it falls always, and the
-                // droplets of the rain step aside for it. This used to force
-                // targetSnow to zero whenever the game owned its rain object (the
-                // ordinary case), so snow could never be seen in this game no matter
-                // what the ini said, while the droplets kept raining. Same rule as in
-                // the Parallel Lines plugin.
-                if (WaterDrops::bEnableSnow)
-                {
-                    WaterDrops::ms_rainIntensity = 0.0f;
-                    CSnow::targetSnow = 1.0f;
-                }
-                else
-                {
-                    CSnow::targetSnow = 0.0f;
-                }
-
                 WaterDrops::Render();
-
-                {
-                    static RwMatrix camMatrix;
-                    camMatrix.right.x = -WaterDrops::right.x;
-                    camMatrix.right.y = -WaterDrops::right.y;
-                    camMatrix.right.z = -WaterDrops::right.z;
-                    camMatrix.up = WaterDrops::up;
-                    // the third row of the game's camera matrix again, see above
-                    camMatrix.at = { -WaterDrops::at.x, -WaterDrops::at.y, -WaterDrops::at.z };
-                    camMatrix.pos = WaterDrops::pos;
-
-                    // The view matrix of this build of the game never reaches the hook
-                    // that used to capture it, and an empty one puts every flake on the
-                    // origin of the frame: that alone is why the snow of this game was
-                    // invisible while its droplets were fine. What the module wants is
-                    // the inverse of the camera matrix it builds the world matrix from -
-                    // the very matrix the game itself would hand over. Row vector maths:
-                    // the rotation is the transpose and the translation is turned around
-                    // with it.
-                    //
-                    // The game of the Parallel Lines plugin hands over such a matrix,
-                    // and measuring the two against each other says what it is exactly:
-                    // world * view comes out as the camera axes with a scale on x and y
-                    // (the view window of that camera) and a minus on z. The minus is the
-                    // whole reason the flakes of this game flew towards the eye instead
-                    // of away from it, so the z axis of the effect is turned around here
-                    // as the game's own matrix turns it (the third component of every
-                    // row, which is the column of that axis).
-                    GviewMatrix.right = { camMatrix.right.x, camMatrix.up.x, -camMatrix.at.x };
-                    GviewMatrix.up = { camMatrix.right.z, camMatrix.up.z, -camMatrix.at.z };
-                    GviewMatrix.at = { camMatrix.right.y, camMatrix.up.y, -camMatrix.at.y };
-                    GviewMatrix.pos = {
-                        -(camMatrix.pos.x * camMatrix.right.x + camMatrix.pos.z * camMatrix.right.z + camMatrix.pos.y * camMatrix.right.y),
-                        -(camMatrix.pos.x * camMatrix.up.x + camMatrix.pos.z * camMatrix.up.z + camMatrix.pos.y * camMatrix.up.y),
-                        (camMatrix.pos.x * camMatrix.at.x + camMatrix.pos.z * camMatrix.at.z + camMatrix.pos.y * camMatrix.at.y),
-                    };
-
-                    static float ts = 0.0f;
-                    ts = WaterDrops::GetFrameTimeSeconds() * 1000.0f;
-                    CSnow::AddSnow(WaterDrops::ms_fbWidth, WaterDrops::ms_fbHeight, &camMatrix, &GviewMatrix, &ts, false);
-                }
             }
         }
     }; injector::MakeInline<Render>(pattern.get_first(0), pattern.get_first(7));

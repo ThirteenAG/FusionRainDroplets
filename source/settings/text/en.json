@@ -27,8 +27,6 @@
   "forcerain.description": "Shows drops in any weather, for trying out the settings.",
   "debuglog": "Debug log",
   "debuglog.description": "Once a second, writes the values the game passes to the effect into a .log file next to the plugin.",
-  "snow": "Snow",
-  "snow.description": "Snowflakes on the screen instead of raindrops.",
   "snowsize": "Snowflake size",
   "snowsize.description": "How large snowflakes on the screen are drawn.",
   "snowamount": "Snow amount",

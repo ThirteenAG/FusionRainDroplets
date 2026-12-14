@@ -432,9 +432,9 @@ namespace Xrd
                 // Whether this batch of drops is drawn with the shader of the
                 // refraction: the light of the frame is a light of the screen and
                 // the copy of the frame is what the shader is handed, so a frame
-                // that is drawn with the complement of itself (snow), one that is
-                // not sampled at all, and the snow and the streaks that live in
-                // the world are drawn the way they always were.
+                // that is drawn with the complement of itself, one that is not
+                // sampled at all, and the streaks that live in the world are drawn
+                // the way they always were.
                 const bool bRefract = bShaderDrops && projection == PROJECTION_SCREEN && sceneSampling &&
                     !sceneComplement;
                 // A flake of snow, which refracts by the 3 of the snow and not by

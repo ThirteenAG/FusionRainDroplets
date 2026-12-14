@@ -117,9 +117,9 @@ namespace Xrd
         // like the second texture stage of the original code.
         virtual void SetSceneComplement(bool enabled) = 0;
 
-        // The snow particles of the original code did not look at the frame at
-        // all, they only blended their own texture on top of it. Turning the
-        // sampling off is the same as clearing the second texture stage.
+        // The streaks of rain in the world don't look at the frame at all, they
+        // only blend their own texture on top of it. Turning the sampling off is
+        // the same as clearing the second texture stage.
         virtual void SetSceneSampling(bool enabled) = 0;
 
         // How blurred a drop is drawn, from zero (a drop of clear water that shows

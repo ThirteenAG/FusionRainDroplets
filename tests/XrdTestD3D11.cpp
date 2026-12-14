@@ -8,6 +8,7 @@
 
 #define XRD_ENABLE_D3D11 1
 #include "xrd/xrd.h"
+#include "xrd/xrdstreaks.h"
 
 #include "XrdTest.h"
 #include "ShaderCompiler.h"
@@ -355,12 +356,12 @@ namespace
         }
     }
 
-    // The world space snow of the consoles. It takes the camera twice, exactly
+    // The streaks of rain in the world. They take the camera twice, exactly
     // like the games hand it over: the matrix of the camera orients and places
-    // the flakes, the view matrix projects them.
-    bool snowEnabled = false; // T turns the snow on, Y turns it off
+    // the streaks, the view matrix projects them.
+    bool streaksEnabled = false; // T turns the streaks on, Y turns them off
 
-    void DrawSnow()
+    void DrawStreaks()
     {
         const float cosPitch = cosf(camera.pitch);
         const float sinPitch = sinf(camera.pitch);
@@ -380,9 +381,8 @@ namespace
         view.at = { 0.0f, 0.0f, 1.0f };
         view.pos = { -camera.x, -camera.y, -camera.z };
 
-        float timeStep = deltaTime;
-        CSnow::targetSnow = 1.0f;
-        CSnow::AddSnow(window.width, window.height, &cam, &view, &timeStep, false);
+        RainStreaks::targetRain = streaksEnabled ? 1.0f : 0.0f;
+        RainStreaks::Draw(window.width, window.height, cam, view, deltaTime);
     }
 
     void ApplyCameraToDrops()
@@ -1218,11 +1218,6 @@ int main()
 
         // the drive: the car goes on and the camera hangs behind it, see XrdTest::Mock.
         // The rain of it is the rain of a game and not the downpour of a test.
-        // --snow: the ini is read on the first frame and says what the drops are,
-        // so the snow is asked for again until it holds
-        if (XrdTest::Headless::State().snow && !WaterDrops::bEnableSnow)
-            WaterDrops::SetSnow(true);
-
         if (mock.active)
         {
             XrdTest::Mock::Update(mock, camera, window, deltaTime, XrdTest::Headless::Active());
@@ -1280,19 +1275,12 @@ int main()
         WaterDrops::Render();
 
         if (window.keys['T'])
-        {
-            snowEnabled = true;
-        }
+            streaksEnabled = true;
         else if (window.keys['Y'])
-        {
-            snowEnabled = false;
+            streaksEnabled = false;
 
-            if (snowEnabled == false)
-                CSnow::targetSnow = 0.0f;
-        }
-
-        if (snowEnabled || CSnow::Snow > 0.0f)
-            DrawSnow();
+        if (streaksEnabled || RainStreaks::rain > 0.0f)
+            DrawStreaks();
 
         DrawUi();
 

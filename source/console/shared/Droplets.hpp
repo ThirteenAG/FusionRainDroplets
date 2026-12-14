@@ -36,8 +36,9 @@ struct Packet
     Vec3 movingPosition;
     float movingAmount;
     int32_t blood;
+    float snow;
 };
-static_assert(sizeof(Packet) == 160 && offsetof(Packet, movingAmount) == 152);
+static_assert(sizeof(Packet) == 164 && offsetof(Packet, movingAmount) == 152 && offsetof(Packet, snow) == 160);
 struct ParticleProfile
 {
     uint16_t moving[9], blood[3], splashes[6];
@@ -87,10 +88,17 @@ struct StoryProfile
     uintptr_t splash, rain, cameraNoRain, playerNoRain, cutscene, area;
     unsigned cutsceneOffset;
     bool indirectCutscene;
+    uintptr_t snow; // 0 in the games it never snows in
 };
 inline bool Readable(uintptr_t address, size_t bytes, uintptr_t begin, uintptr_t end)
 {
     return address >= begin && address < end && bytes <= end - address;
+}
+inline float Intensity(uintptr_t address)
+{
+    const float intensity = *reinterpret_cast<const float*>(address);
+    return intensity >= 0 && intensity <= 1 ? intensity : intensity > 1 ? 1
+                                                                        : 0;
 }
 inline void Update(Packet& packet, const StoryProfile& game, uintptr_t begin, uintptr_t end)
 {
@@ -104,12 +112,12 @@ inline void Update(Packet& packet, const StoryProfile& game, uintptr_t begin, ui
     {
         packet.enabled = 0;
         packet.rain = 0;
+        packet.snow = 0;
         return;
     }
     blocked = blocked || (cutscene && *reinterpret_cast<const uint8_t*>(cutscene + game.cutsceneOffset));
-    float intensity = blocked ? 0 : *reinterpret_cast<const float*>(game.rain);
-    packet.rain = intensity >= 0 && intensity <= 1 ? intensity : intensity > 1 ? 1
-                                                                               : 0;
+    packet.rain = blocked ? 0 : Intensity(game.rain);
+    packet.snow = blocked || !game.snow ? 0 : Intensity(game.snow);
     uintptr_t camera = *reinterpret_cast<const uint32_t*>(game.camera + game.cameraOffset);
     uintptr_t node = Readable(camera, 8, begin, end) ? *reinterpret_cast<const uint32_t*>(camera + 4) : 0;
     if (Readable(node, sizeof(Matrix) + 16, begin, end))
@@ -118,6 +126,7 @@ inline void Update(Packet& packet, const StoryProfile& game, uintptr_t begin, ui
     {
         packet.enabled = 0;
         packet.rain = 0;
+        packet.snow = 0;
     }
 }
 inline uintptr_t SignedAddress(uintptr_t instruction, int high = 0, int low = 4)

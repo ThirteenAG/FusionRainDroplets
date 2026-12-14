@@ -129,6 +129,8 @@ struct XRData
     float FillScreenMoving_amount;
     int32_t FillScreenMoving_isBlood;
 
+    float ms_snowIntensity;
+
     #ifdef __cplusplus
     bool Enabled(uint64_t ptr)
     {
@@ -294,6 +296,18 @@ static bool ReadGuestData(uint64_t memory, uint32_t blockAddress)
         return false;
 
     WaterDrops::ms_rainIntensity = pXRData->GetRainIntensity(memory);
+
+    // Liberty City Stories has snow too. The lens goes back to drops when it rains again or
+    // once the last flake is gone, so that blood and splashes are no flakes.
+    if (pXRData->ms_snowIntensity > 0.0f)
+    {
+        WaterDrops::SetSnow(true);
+        WaterDrops::ms_rainIntensity = pXRData->ms_snowIntensity;
+    }
+    else if (WaterDrops::ms_rainIntensity > 0.0f || WaterDrops::ms_numDrops == 0)
+    {
+        WaterDrops::SetSnow(false);
+    }
 
     WaterDrops::bRadial = false;
 

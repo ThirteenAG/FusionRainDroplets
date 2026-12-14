@@ -14,7 +14,7 @@ Works only with the Direct3D 11 renderer.
 
 1. Download and install the [Splinter Cell: Blacklist Fusion Fix](https://fusionfix.io/wfp#scb), or the required [ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader).
 2. Download [Fusion Rain Droplets for Splinter Cell Blacklist](https://github.com/ThirteenAG/FusionRainDroplets/releases/download/scb/SplinterCellBlacklist.FusionRainDroplets.zip) and put the `.asi` file into the `scripts` folder.
-3. Launch the game - the drops of the effect are visible while it rains.
+3. Launch the game - the drops of the effect are visible while it rains, and flakes while it snows.
 
 Used Xbox Rain Droplets before? Delete the old `SplinterCellBlacklist.XboxRainDroplets.asi`: while it is there, the game shows a message and closes.
 

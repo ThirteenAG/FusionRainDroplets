@@ -23,8 +23,7 @@
   },
   "GTAIV.XboxRainDroplets": {
     "games": [ { "name": "Grand Theft Auto IV", "exe": [ "GTAIV.exe", "GTAIV/GTAIV.exe", "EFLC.exe" ] } ],
-    "settings": [ "MAIN.BloodDrops" ],
-    "exclude": [ "BONUS.EnableSnow" ]
+    "settings": [ "MAIN.BloodDrops", "SNOW.Size", "SNOW.Amount" ]
   },
   "Mafia.XboxRainDroplets": {
     "games": [ { "name": "Mafia", "exe": [ "GameV12.exe" ] } ]
@@ -42,14 +41,14 @@
   },
   "MaxPayne.XboxRainDroplets": {
     "games": [ { "name": "Max Payne", "exe": [ "MaxPayne.exe" ] } ],
-    "exclude": [ "BONUS.EnableSnow", "SNOW.Size", "SNOW.Amount" ]
+    "settings": [ "SNOW.Size", "SNOW.Amount" ]
   },
   "MaxPayne2.XboxRainDroplets": {
     "games": [ { "name": "Max Payne 2: The Fall of Max Payne", "exe": [ "MaxPayne2.exe" ] } ]
   },
   "MaxPayne3.XboxRainDroplets": {
     "games": [ { "name": "Max Payne 3", "exe": [ "MaxPayne3.exe" ], "launcher": [ "PlayMaxPayne3.exe" ] } ],
-    "exclude": [ "BONUS.EnableSnow" ],
+    "settings": [ "SNOW.Size", "SNOW.Amount" ],
     "defaults": { "MAIN.MoveStep": 1.0, "MAIN.MinSize": 9, "SNOW.Size": 0.3 }
   },
   "SplinterCell.XboxRainDroplets": {
@@ -66,15 +65,17 @@
   },
   "SplinterCellDoubleAgent.XboxRainDroplets": {
     "games": [ { "name": "Splinter Cell: Double Agent", "exe": [ "SCDA-Offline/System/SplinterCell4.exe" ] } ],
-    "exclude": [ "BONUS.EnableSnow" ],
+    "settings": [ "SNOW.Size", "SNOW.Amount" ],
     "defaults": { "MAIN.SpeedAdjuster": 0.05 }
   },
   "SplinterCellBlacklist.XboxRainDroplets": {
     "games": [ { "name": "Splinter Cell: Blacklist", "exe": [ "src/SYSTEM/Blacklist_DX11_game.exe", "src/SYSTEM/Blacklist_game.exe" ] } ],
+    "settings": [ "SNOW.Size", "SNOW.Amount" ],
     "defaults": { "MAIN.SpeedAdjuster": 0.05 }
   },
   "TrueCrimeNewYorkCity.XboxRainDroplets": {
     "games": [ { "name": "True Crime: New York City", "exe": [ "True Crime New York City.exe", "True Crime® New York City.exe" ] } ],
+    "settings": [ "SNOW.Size", "SNOW.Amount" ],
     "defaults": { "MAIN.SpeedAdjuster": 1.2, "MAIN.MoveStep": 0.03 }
   },
   "TrueCrimeStreetsofLA.XboxRainDroplets": {
@@ -111,23 +112,22 @@
     "comment": "Any Direct3D, OpenGL or Vulkan game: no game of its own"
   },
   "MafiaDE.XboxRainDroplets": {
-    "games": [ { "name": "Mafia: Definitive Edition", "exe": [ "mafiadefinitiveedition.exe" ] } ],
-    "exclude": [ "BONUS.EnableSnow", "SNOW.Size", "SNOW.Amount" ]
+    "games": [ { "name": "Mafia: Definitive Edition", "exe": [ "mafiadefinitiveedition.exe" ] } ]
   },
   "Mafia3DE.XboxRainDroplets": {
-    "games": [ { "name": "Mafia III: Definitive Edition", "exe": [ "mafia3definitiveedition.exe" ] } ],
-    "exclude": [ "BONUS.EnableSnow", "SNOW.Size", "SNOW.Amount" ]
+    "games": [ { "name": "Mafia III: Definitive Edition", "exe": [ "mafia3definitiveedition.exe" ] } ]
   },
   "Mafia2DE.XboxRainDroplets": {
     "games": [ { "name": "Mafia II: Definitive Edition", "exe": [ "pc/Mafia II Definitive Edition.exe" ] } ],
-    "exclude": [ "BONUS.EnableSnow" ]
+    "settings": [ "SNOW.Size", "SNOW.Amount" ]
   },
   "FarCry.XboxRainDroplets": {
     "games": [ { "name": "Far Cry", "exe": [ "Bin32/FarCry.exe", "Bin64/FarCry.exe" ] } ],
     "settings": [ "MAIN.LevelRainChance" ]
   },
   "PPSSPP.XboxRainDroplets": {
-    "games": [ { "name": "PPSSPP", "exe": [ "PPSSPPWindows.exe", "PPSSPPWindows64.exe" ] } ]
+    "games": [ { "name": "PPSSPP", "exe": [ "PPSSPPWindows.exe", "PPSSPPWindows64.exe" ] } ],
+    "settings": [ "SNOW.Size", "SNOW.Amount" ]
   },
   "PCSX2F.XboxRainDroplets": {
     "games": [ { "name": "PCSX2 (fork with plugins)", "exe": [ "pcsx2-qtx64.exe" ] } ]

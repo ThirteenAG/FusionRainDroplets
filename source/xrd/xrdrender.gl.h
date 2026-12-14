@@ -19,7 +19,7 @@
 // Notes on the coordinate systems: the effect draws in pixels with the origin
 // in the top left corner, which is what the orthographic matrix of Xrd::Matrix
 // produces, and OpenGL has its origin in the bottom left corner, so the scene
-// is sampled with a flipped v. The z of the snow lands in the lower half of the
+// is sampled with a flipped v. The z of the streaks lands in the lower half of the
 // depth range, which does not matter because the depth test stays off.
 // ---------------------------------------------------------------------------
 

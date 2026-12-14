@@ -90,8 +90,8 @@ namespace Xrd
     //            matrix is involved. This is what the rain drops on the camera
     //            lens use.
     //   WORLD  - world space, transformed by the matrix passed to
-    //            SetWorldMatrix. This is what the snow and the rain streaks
-    //            that live in the world use.
+    //            SetWorldMatrix. This is what the streaks of rain in the world
+    //            use, see xrdstreaks.h.
     enum Projection
     {
         PROJECTION_SCREEN = 0,

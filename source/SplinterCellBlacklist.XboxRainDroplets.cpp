@@ -10,6 +10,30 @@
 #define XRD_ENABLE_D3D12
 #include "xrd/xrd.h"
 
+// The game has drops on the lens of its own: a level switches them on and off by the volumes
+// the player walks through, each time with the name of one of the settings below. Those of the
+// snowing levels are named Snow.
+namespace Weather
+{
+    constexpr float LightSnow = 0.5f;
+    constexpr float HeavySnow = 1.0f;
+
+    uint32_t(__cdecl* appStrihash)(const char* string) = nullptr;
+    ptrdiff_t nRainSettingOffset = 0;   // UI::HudEnvironment, the hash of the name of the setting in use
+    bool bSnow = false;
+
+    // How hard the weather of the setting falls on the lens
+    float GetIntensity(uint32_t setting)
+    {
+        static const uint32_t snowLight = appStrihash("Rain_SnowLight");
+        static const uint32_t snowHeavy = appStrihash("Rain_SnowHeavy");
+        static const uint32_t snowHeavyBoss = appStrihash("Rain_SnowHeavyBoss");
+
+        bSnow = setting == snowLight || setting == snowHeavy || setting == snowHeavyBoss;
+        return setting == snowLight ? LightSnow : HeavySnow;
+    }
+}
+
 void Init()
 {
     WaterDrops::ReadSettings();
@@ -90,16 +114,22 @@ void Init()
         #endif // DEBUG
     });
 
-    pattern = hook::pattern("F3 0F 11 44 24 ? F3 0F 11 45 ? F3 0F 11 04 24 E8 ? ? ? ? 8B 7D F0 8A 55 0B");
+    pattern = hook::pattern("55 8B EC 56 8B 75 08 8A 0E 33 C0 84 C9 74 ? 90 8D 51 9F 80 FA 19 77 ? 80 E9 20 0F B6 C9 33 C8");
+    Weather::appStrihash = (decltype(Weather::appStrihash))pattern.get_first();
+
+    pattern = hook::pattern("F3 0F 11 44 24 ? F3 0F 11 45 ? F3 0F 11 04 24 E8 ? ? ? ? 8B 7D F0 8A 55 0B 8B 87");
+    Weather::nRainSettingOffset = *pattern.get_first<int32_t>(29);
     static auto OnUpdateRain = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
     {
-        WaterDrops::ms_rainIntensity = 1.0f;
+        auto hudEnvironment = *(uintptr_t*)(regs.ebp - 0x10);
+        WaterDrops::ms_rainIntensity = Weather::GetIntensity(*(uint32_t*)(hudEnvironment + Weather::nRainSettingOffset));
         regs.xmm0.f32[0] = 0.0f; // disables original droplets
     });
 
     pattern = hook::pattern("E8 ? ? ? ? 83 C4 1C 8B CB");
     static auto BeforeRenderHUDPrimitives = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
     {
+        WaterDrops::SetSnow(Weather::bSnow);
         WaterDrops::Process();
         WaterDrops::Render();
     });
