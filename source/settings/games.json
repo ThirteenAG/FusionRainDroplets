@@ -114,6 +114,14 @@
   "MafiaDE.XboxRainDroplets": {
     "games": [ { "name": "Mafia: Definitive Edition", "exe": [ "mafiadefinitiveedition.exe" ] } ]
   },
+  "GTAV.XboxRainDroplets": {
+    "games": [ { "name": "Grand Theft Auto V Legacy", "exe": [ "GTA5.exe" ] } ],
+    "settings": [ "MAIN.BloodDrops", "SNOW.Size", "SNOW.Amount" ]
+  },
+  "GTAVEnhanced.XboxRainDroplets": {
+    "games": [ { "name": "Grand Theft Auto V Enhanced", "exe": [ "GTA5_Enhanced.exe" ] } ],
+    "settings": [ "MAIN.BloodDrops", "SNOW.Size", "SNOW.Amount" ]
+  },
   "Mafia3DE.XboxRainDroplets": {
     "games": [ { "name": "Mafia III: Definitive Edition", "exe": [ "mafia3definitiveedition.exe" ] } ]
   },

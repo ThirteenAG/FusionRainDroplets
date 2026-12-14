@@ -39,6 +39,8 @@ SplinterCellBlacklist.FusionRainDroplets
 GTASADE.FusionRainDroplets
 GTAVCDE.FusionRainDroplets
 GTA3DE.FusionRainDroplets
+GTAV.FusionRainDroplets
+GTAVEnhanced.FusionRainDroplets
 TrueCrimeNewYorkCity.FusionRainDroplets
 TrueCrimeStreetsofLA.FusionRainDroplets
 KingKongGamersEdition.FusionRainDroplets

@@ -81,6 +81,14 @@ Every game has a release of its own: click its name for the download and the ins
 <td align="center" valign="middle"><a href="https://github.com/ThirteenAG/FusionRainDroplets/releases/tag/gtasade">Grand Theft Auto: San Andreas - The Definitive Edition</a></td>
 <td align="center" valign="middle"><img src="https://github.com/user-attachments/assets/af077a90-a75f-4e28-bca0-5ecd0b194ce3" width="320" alt="GTA San Andreas The Definitive Edition"></td>
 </tr>
+<tr>
+<td align="center" valign="middle"><a href="https://github.com/ThirteenAG/FusionRainDroplets/releases/tag/gtav">Grand Theft Auto V Legacy</a></td>
+<td align="center" valign="middle"></td>
+</tr>
+<tr>
+<td align="center" valign="middle"><a href="https://github.com/ThirteenAG/FusionRainDroplets/releases/tag/gtavenhanced">Grand Theft Auto V Enhanced</a></td>
+<td align="center" valign="middle"></td>
+</tr>
 </tbody>
 </table>
 

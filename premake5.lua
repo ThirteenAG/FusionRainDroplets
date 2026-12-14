@@ -275,6 +275,10 @@ project "GTAVCDE.XboxRainDroplets"
 project "GTA3DE.XboxRainDroplets"
    add_kananlib()
    setpaths("GTA_III_DEFINITIVE_EDITION_DIR", "Gameface/Binaries/Win64/LibertyCity.exe", "Gameface/Binaries/Win64/scripts/")
+project "GTAV.XboxRainDroplets"
+   setpaths("GTA_V_DIR", "GTA5.exe", "plugins/")
+project "GTAVEnhanced.XboxRainDroplets"
+   setpaths("GTA_V_ENHANCED_DIR", "GTA5_Enhanced.exe", "plugins/")
 project "MafiaDE.XboxRainDroplets"
    setpaths("MAFIA_DEFINITIVE_EDITION_DIR", "mafiadefinitiveedition.exe", "scripts/")
 project "Mafia2DE.XboxRainDroplets"
