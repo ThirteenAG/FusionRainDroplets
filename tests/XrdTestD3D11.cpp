@@ -268,6 +268,21 @@ namespace
 
     void DrawWorld()
     {
+        // --picture: the frame of a game is the scene
+        const auto& backdrop = XrdTest::Headless::Backdrop(window.width, window.height);
+        if (!backdrop.empty())
+        {
+            auto swapped = backdrop;    // the target is red first
+            for (auto& pixel : swapped)
+                pixel = (pixel & 0xFF00FF00) | ((pixel >> 16) & 0xFF) | ((pixel & 0xFF) << 16);
+
+            ID3D11Resource* pTarget = nullptr;
+            pBackBufferView->GetResource(&pTarget);
+            pContext->UpdateSubresource(pTarget, 0, nullptr, swapped.data(), window.width * 4, 0);
+            pTarget->Release();
+            return;
+        }
+
         if (mock.active)
         {
             DrawMockWorld();
@@ -297,6 +312,18 @@ namespace
             const float z = fmodf((float)i * 2.5f + camera.z * 6.0f, 100.0f);
             const float y = (float)window.height * 0.62f + (float)window.height * 0.38f * (z / 100.0f) * (z / 100.0f);
             rects.push_back({ 0.0f, y, (float)window.width, 1.5f, { 0.30f, 0.34f, 0.30f, 1.0f } });
+        }
+
+        // --night: the scene is dark, and one lamp is lit in it
+        if (XrdTest::Mock::Night)
+        {
+            for (auto& rect : rects)
+            {
+                rect.color.r *= XrdTest::Mock::FlatNightShade;
+                rect.color.g *= XrdTest::Mock::FlatNightShade;
+                rect.color.b *= XrdTest::Mock::FlatNightShade;
+            }
+            rects.push_back({ window.width * 0.40f, window.height * 0.80f, window.height * 0.04f, window.height * 0.04f, { 1.0f, 0.85f, 0.6f, 1.0f } });
         }
 
         // --lens-light: the world is dark and two bright lamps sit right next to
@@ -1283,6 +1310,41 @@ int main()
             DrawStreaks();
 
         DrawUi();
+
+        if (XrdTest::Headless::Active() && window.height > GetSystemMetrics(SM_CYSCREEN))
+        {
+            ID3D11Texture2D* pTarget = nullptr;
+            ID3D11Texture2D* pCopy = nullptr;
+            D3D11_TEXTURE2D_DESC desc{};
+            D3D11_MAPPED_SUBRESOURCE mapped{};
+            pSwapChain->GetBuffer(0, __uuidof(ID3D11Texture2D), (void**)&pTarget);
+            pTarget->GetDesc(&desc);
+            desc.Usage = D3D11_USAGE_STAGING;
+            desc.BindFlags = 0;
+            desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+            desc.MiscFlags = 0;
+
+            if (SUCCEEDED(pDevice->CreateTexture2D(&desc, nullptr, &pCopy)))
+            {
+                pContext->CopyResource(pCopy, pTarget);
+                if (SUCCEEDED(pContext->Map(pCopy, 0, D3D11_MAP_READ, 0, &mapped)))
+                {
+                    auto& image = XrdTest::Headless::readBack;
+                    image.width = desc.Width;
+                    image.height = desc.Height;
+                    image.pixels.resize((size_t)desc.Width * desc.Height);
+                    for (UINT y = 0; y < desc.Height; y++)
+                    {
+                        const uint32_t* pRow = (const uint32_t*)((const uint8_t*)mapped.pData + (size_t)y * mapped.RowPitch);
+                        for (UINT x = 0; x < desc.Width; x++)
+                            image.pixels[(size_t)y * desc.Width + x] = (pRow[x] & 0xFF00) | ((pRow[x] >> 16) & 0xFF) | ((pRow[x] & 0xFF) << 16);
+                    }
+                    pContext->Unmap(pCopy, 0);
+                }
+                pCopy->Release();
+            }
+            pTarget->Release();
+        }
 
         pSwapChain->Present(0, 0);
 

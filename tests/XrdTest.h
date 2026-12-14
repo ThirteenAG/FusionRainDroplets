@@ -15,6 +15,7 @@
 #include <windows.h>
 #include <windowsx.h>
 #include <shellapi.h>
+#include <dwmapi.h>
 #include <gdiplus.h>
 #include <cstdint>
 #include <cstdio>
@@ -24,6 +25,8 @@
 #include <vector>
 #include <algorithm>
 #include <chrono>
+
+#pragma comment(lib, "dwmapi.lib")
 
 namespace XrdTest
 {
@@ -58,6 +61,9 @@ namespace XrdTest
         bool mouseDown = false;
         bool clicked = false;
         float wheel = 0.0f;
+        // the size asked for on the command line, see --size
+        static inline int askedWidth = 0;
+        static inline int askedHeight = 0;
 
         static LRESULT CALLBACK WndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
         {
@@ -68,6 +74,15 @@ namespace XrdTest
             case WM_CREATE:
                 SetWindowLongPtr(hwnd, GWLP_USERDATA, (LONG_PTR)((CREATESTRUCT*)lParam)->lpCreateParams);
                 return 0;
+
+            // a target larger than the desktop is asked for with --size
+            case WM_GETMINMAXINFO:
+                if (askedWidth > 0)
+                {
+                    ((MINMAXINFO*)lParam)->ptMaxTrackSize = { 16384, 16384 };
+                    return 0;
+                }
+                break;
 
             case WM_CLOSE:
             case WM_DESTROY:
@@ -129,8 +144,8 @@ namespace XrdTest
 
         bool Create(const wchar_t* title, int windowWidth, int windowHeight)
         {
-            width = windowWidth;
-            height = windowHeight;
+            width = askedWidth > 0 ? askedWidth : windowWidth;
+            height = askedHeight > 0 ? askedHeight : windowHeight;
 
             WNDCLASSEXW windowClass{};
             windowClass.cbSize = sizeof(windowClass);
@@ -309,6 +324,8 @@ namespace XrdTest
         // along the road, which are what is drawn in a red of full strength
         inline bool Night = false;
         inline const float NightShade = 0.18f;
+        // the flat scene of the applications is lit a little more than that
+        inline const float FlatNightShade = 0.35f;
 
         inline float Hash(int n)
         {
@@ -1016,9 +1033,12 @@ namespace XrdTest
             int sequence = 0;           // how many of the last frames are kept
             bool swing = false;         // the camera of the drive swings round the car
             bool snow = false;          // the drops on the lens are flakes of snow
+            bool shapeView = false;     // every shape of a drop or a flake, small and large, at a known place
+            bool scatter = false;       // the same, lying the way they do on a lens
             int frameCount = 180;
             int frameIndex = 0;
             std::wstring screenshot;
+            std::wstring backdrop;      // a picture the scene is, in place of the flat one
             const char* app = "";
             Image empty, topDrop, bottomDrop;
             std::string reason;			// why it was skipped or what went wrong
@@ -1123,6 +1143,23 @@ namespace XrdTest
                 {
                     run.snow = true;
                 }
+                else if (wcscmp(argv[i], L"--shape-view") == 0)
+                {
+                    run.shapeView = true;
+                }
+                else if (wcscmp(argv[i], L"--scatter") == 0)
+                {
+                    run.shapeView = run.scatter = true;
+                }
+                else if (wcscmp(argv[i], L"--size") == 0 && i + 2 < argc)
+                {
+                    Window::askedWidth = _wtoi(argv[++i]);
+                    Window::askedHeight = _wtoi(argv[++i]);
+                }
+                else if (wcscmp(argv[i], L"--picture") == 0 && i + 1 < argc)
+                {
+                    run.backdrop = argv[++i];
+                }
                 else if (wcscmp(argv[i], L"--screenshot") == 0 && i + 1 < argc)
                 {
                     run.screenshot = argv[++i];
@@ -1166,6 +1203,9 @@ namespace XrdTest
                 return;
 
             run.frameStart = std::chrono::steady_clock::now();
+
+            if (run.snow)
+                WaterDrops::SetSnow(true);
 
             // a drive keeps its rain to the end, the pictures of it are the rain
             if (run.drive)
@@ -1227,6 +1267,41 @@ namespace XrdTest
 
             const int picture = frameIndex - (run.frameCount - PICTURE_FRAMES);
 
+            // Every shape of the atlas twice, at about the smallest and the largest a
+            // flake lands with, in rows from the top of the frame to the bottom of it:
+            // what they look like over what is light and over what is dark.
+            if (run.shapeView)
+            {
+                const int shapes = run.snow ? WaterDrops::SnowShapes : WaterDrops::AtlasShapes;
+
+                // --scatter: the way they lie on a lens instead, the same ones on every run
+                for (int i = 0; picture > 0 && run.scatter && i < 110; i++)
+                {
+                    const float size = height * (0.018f + 0.036f * Mock::Hash(i * 5 + 3));
+                    auto* drop = WaterDrops::PlaceNew(width * Mock::Hash(i * 5 + 1), height * Mock::Hash(i * 5 + 2), size, 60000.0f, false);
+
+                    if (drop)
+                    {
+                        drop->uv_index = i % shapes;
+                        drop->rotation = 6.2831853f * Mock::Hash(i * 5 + 4);
+                    }
+                }
+
+                for (int i = 0; picture > 0 && !run.scatter && i < 28; i++)
+                {
+                    const float size = height * (i % 2 ? 0.045f : 0.02f);
+                    auto* drop = WaterDrops::PlaceNew(width * ((i % 7) + 0.5f) / 7.0f, height * ((i / 7) + 0.5f) / 4.0f, size, 60000.0f, false);
+
+                    if (drop)
+                    {
+                        drop->uv_index = i % shapes;
+                        drop->rotation = 0.0f;
+                    }
+                }
+
+                return;
+            }
+
             // the y of a drop counts down from the top of the frame, and a drop of a
             // fifth of the height in the middle of it is easy to find again
             if (picture == 1)
@@ -1248,8 +1323,18 @@ namespace XrdTest
             }
         }
 
+        // The frame an application read out of its own target, for one that is larger
+        // than the desktop: a window shows no more of it than the desktop has room for.
+        inline Image readBack;
+
         inline bool CaptureWindow(HWND hwnd, Image& image)
         {
+            if (!readBack.Empty())
+            {
+                image = readBack;
+                return true;
+            }
+
             RECT rect{};
 
             if (!GetClientRect(hwnd, &rect))
@@ -1281,6 +1366,20 @@ namespace XrdTest
             if (ok)
                 ok = GetDIBits(hdc, bitmap, 0, height, image.pixels.data(), &info, DIB_RGB_COLORS) != 0;
 
+            // A window that is presented by flipping (Direct3D 12, Vulkan) does not copy:
+            // what the desktop shows of it is asked for instead, once the frame that was
+            // presented is on it.
+            const std::string app = State().app;
+            if (ok && (app == "d3d12" || app == "vulkan"))
+            {
+                for (int i = 0; i < 3; i++)
+                    DwmFlush();
+
+                SelectObject(memory, bitmap);
+                if (PrintWindow(hwnd, memory, PW_CLIENTONLY | 2 /* PW_RENDERFULLCONTENT */))
+                    GetDIBits(hdc, bitmap, 0, height, image.pixels.data(), &info, DIB_RGB_COLORS);
+            }
+
             SelectObject(memory, previous);
             DeleteObject(bitmap);
             DeleteDC(memory);
@@ -1297,6 +1396,44 @@ namespace XrdTest
         inline bool SameImage(const Image& a, const Image& b)
         {
             return a.pixels == b.pixels;
+        }
+
+        // --picture: the frame of a game stretched over the target, so the drops are
+        // looked at over what they are over in a game. Empty without one.
+        inline const std::vector<uint32_t>& Backdrop(int width, int height)
+        {
+            static std::vector<uint32_t> pixels;    // 0xFFRRGGBB, the top row first
+            static bool loaded = false;
+
+            if (loaded || State().backdrop.empty())
+                return pixels;
+
+            loaded = true;
+            Gdiplus::GdiplusStartupInput input;
+            ULONG_PTR token = 0;
+
+            if (Gdiplus::GdiplusStartup(&token, &input, nullptr) != Gdiplus::Ok)
+                return pixels;
+
+            {
+                Gdiplus::Bitmap picture(State().backdrop.c_str());
+
+                if (picture.GetLastStatus() == Gdiplus::Ok)
+                {
+                    pixels.resize((size_t)width * height);
+                    Gdiplus::Bitmap target(width, height, width * 4, PixelFormat32bppRGB, (BYTE*)pixels.data());
+                    Gdiplus::Graphics graphics(&target);
+                    graphics.SetInterpolationMode(Gdiplus::InterpolationModeHighQualityBicubic);
+                    graphics.SetPixelOffsetMode(Gdiplus::PixelOffsetModeHalf);
+                    graphics.DrawImage(&picture, 0, 0, width, height);
+                }
+            }
+
+            for (auto& pixel : pixels)
+                pixel |= 0xFF000000;
+
+            Gdiplus::GdiplusShutdown(token);
+            return pixels;
         }
 
         inline bool GetPngEncoder(CLSID& clsid)
@@ -1529,6 +1666,15 @@ namespace XrdTest
             {
                 WritePicture(run.bottomDrop, run.screenshot, L"-drive");
                 report("the rain of a drive is on the pictures");
+                return EXIT_PASSED;
+            }
+
+            if (run.shapeView)
+            {
+                WritePicture(run.empty, run.screenshot, L"-empty");
+                WritePicture(run.topDrop, run.screenshot, run.snow ? L"-snow" : L"-rain");
+
+                report("the shapes are on the pictures");
                 return EXIT_PASSED;
             }
 

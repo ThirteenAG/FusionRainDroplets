@@ -5,7 +5,7 @@ uniform sampler2D sceneTexture;
 uniform sampler2D maskTexture;
 uniform vec2 uvOffset;
 uniform vec2 uvScale;
-uniform float sceneComplement;
+uniform float sceneFrost;
 
 in vec4 vColor;
 in vec2 vAtlas;
@@ -13,14 +13,75 @@ in vec2 vScene;
 
 out vec4 fragColor;
 
+// The frame turned into light, the way an exposure would see it, and back.
+vec3 ToLight(vec3 c) { c = min(c, vec3(0.96)); return c / (1.0 - c); }
+
+// The light of a speck of ice of a flake of snow, see source/shaders/d3d10/drops.hlsl:
+// it shows the frame from close to it, bent by its normal, and its edge glints with the
+// light of what is further off on the side it faces. n is its normal in the copy of the
+// frame, up how much it faces up, height how thick it is (none at its edge), frost how
+// much light the thickest ice scatters.
+vec3 FlakeLight(vec2 at, vec2 n, float up, float height, float frost, vec2 reach)
+{
+    float nz = sqrt(max(1.0 - dot(n, n), 0.0));
+    vec2 bend = -(sqrt(1.0 - 0.64 * (1.0 - nz * nz)) - 0.8 * nz) * n * 0.48;
+
+    vec3 behind = ToLight(texture(sceneTexture, at).rgb);
+    vec3 through = max(ToLight(texture(sceneTexture, at + bend).rgb), behind * 0.6);
+
+    // the light around the flake
+    vec3 around = vec3(0.0);
+    for (int i = 0; i < 8; ++i)
+    {
+        float turn = (float(i) + 0.5) * 0.785398;
+        around += ToLight(texture(sceneTexture, at + vec2(cos(turn), sin(turn)) * (0.02 + 0.025 * mod(float(i), 2.0))).rgb);
+    }
+    around *= 0.125;
+
+    // what its edge finds, of a part of the frame and not of a point of it
+    vec2 side = vec2(-n.y, n.x) * reach * 0.15;
+    vec3 facing = vec3(0.0);
+    for (int j = 1; j <= 3; ++j)
+    {
+        vec2 far = at + n * reach * float(j);
+        facing = max(facing, 0.5 * (ToLight(texture(sceneTexture, far + side * float(j)).rgb) + ToLight(texture(sceneTexture, far - side * float(j)).rgb)));
+    }
+
+    float edge = clamp(1.0 - height, 0.0, 1.0);
+    edge = mix(0.25, 1.0, edge * edge);
+    up = clamp(up * 1.5, 0.0, 1.0);
+
+    vec3 light = mix(through, max(facing * 2.0 - behind, through), edge * 0.85);
+    light += around * (edge * 1.6 * up * up + frost * height * height);
+    return light / (1.0 + light);
+}
+
 void main()
 {
     vec4 mask = texture(maskTexture, vAtlas);
     vec4 scene = texture(sceneTexture, vScene * uvScale + uvOffset);
 
     vec4 color = vColor * mask;
-    vec3 backdrop = sceneComplement > 0.5 ? (vec3(1.0) - scene.rgb) : scene.rgb;
 
-    color.rgb *= backdrop;
+    // A flake of snow: clear ice where the atlas has any, and the frame between its
+    // specks. The normals of the atlas (rg) are turned the way the flake lies.
+    if (sceneFrost > 0.0)
+    {
+        vec2 right = dFdx(vAtlas);
+        vec2 down = dFdy(vAtlas);
+        vec2 scale = vec2(dFdx(vScene.x), dFdy(vScene.y));
+        if (mask.a < 0.004)
+            discard;
+
+        // along the screen, the way the frame goes
+        vec2 normal = mask.rg * 2.0 - 1.0;
+        normal = vec2(dot(normal, right / max(length(right), 1e-8)), dot(normal, down / max(length(down), 1e-8)));
+        float up = -normal.y * sign(scale.y);
+        normal *= sign(scale * uvScale);
+        vec2 reach = 0.12 * vec2(abs(scale.x / max(abs(scale.y), 1e-8)), 1.0);
+        color.rgb = vColor.rgb * FlakeLight(vScene * uvScale + uvOffset, normal, up, mask.b, sceneFrost, reach);
+    }
+    else
+        color.rgb *= scene.rgb;
     fragColor = color;
 }

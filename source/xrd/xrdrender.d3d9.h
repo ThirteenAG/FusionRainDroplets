@@ -67,7 +67,7 @@ namespace Xrd
             D3DRS_CULLMODE, D3DRS_LIGHTING, D3DRS_ZENABLE, D3DRS_ZWRITEENABLE,
             D3DRS_ALPHABLENDENABLE, D3DRS_ALPHATESTENABLE, D3DRS_BLENDOP,
             D3DRS_SRCBLEND, D3DRS_DESTBLEND, D3DRS_SCISSORTESTENABLE,
-            D3DRS_COLORWRITEENABLE, D3DRS_SRGBWRITEENABLE,
+            D3DRS_COLORWRITEENABLE, D3DRS_SRGBWRITEENABLE, D3DRS_TEXTUREFACTOR,
         };
 
         constexpr int NumStageStates = sizeof(stageStates) / sizeof(stageStates[0]);
@@ -261,9 +261,9 @@ namespace Xrd
             uvScaleY = scaleY;
         }
 
-        void SetSceneComplement(bool enabled) override
+        void SetSceneFrost(float frost) override
         {
-            sceneComplement = enabled;
+            sceneFrost = frost;
         }
 
         void SetSceneSampling(bool enabled) override
@@ -344,7 +344,7 @@ namespace Xrd
             // drop is drawn, and the drops read the field with one tap each: see
             // D3D9LightSource. It is a pass of its own, so it puts the target and
             // the viewport back the way it found them.
-            const bool bLightField = projection == PROJECTION_SCREEN && sceneSampling && !sceneComplement &&
+            const bool bLightField = projection == PROJECTION_SCREEN && sceneSampling &&
                 pLightShader && pDropShader && pLightSurface;
 
             if (bLightField)
@@ -410,7 +410,7 @@ namespace Xrd
             if (bLightField)
             {
                 const float constants[4] = { 1.0f / desc.Width, 1.0f / desc.Height,
-                    sceneSampling ? 1.0f : 0.0f, sceneComplement ? 1.0f : 0.0f };
+                    sceneSampling ? 1.0f : 0.0f, sceneFrost };
                 pDevice->SetPixelShaderConstantF(0, constants, 1);
                 // how blurred the drops are, see source/shaders/d3d9/drops.hlsl
                 // how the drops are drawn, see source/shaders/d3d9/drops.hlsl
@@ -722,10 +722,20 @@ namespace Xrd
             pDevice->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
             pDevice->SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_DIFFUSE);
             pDevice->SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_TEXTURE);
-            if (sceneSampling)
+            if (sceneSampling && sceneFrost > 0.0f)
+            {
+                // the ice of a flake of snow can not bend the frame here: it is the
+                // frame, a little lighter for the light that its edges catch
+                const DWORD light = (DWORD)(std::clamp(0.5f + 2.0f * sceneFrost, 0.0f, 1.0f) * 255.0f);
+                pDevice->SetRenderState(D3DRS_TEXTUREFACTOR, 0xFF000000 | (light << 16) | (light << 8) | light);
+                pDevice->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_MODULATE2X);
+                pDevice->SetTextureStageState(1, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+                pDevice->SetTextureStageState(1, D3DTSS_COLORARG2, D3DTA_TFACTOR);
+            }
+            else if (sceneSampling)
             {
                 pDevice->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_MODULATE);
-                pDevice->SetTextureStageState(1, D3DTSS_COLORARG1, sceneComplement ? (D3DTA_TEXTURE | D3DTA_COMPLEMENT) : D3DTA_TEXTURE);
+                pDevice->SetTextureStageState(1, D3DTSS_COLORARG1, D3DTA_TEXTURE);
                 pDevice->SetTextureStageState(1, D3DTSS_COLORARG2, D3DTA_CURRENT);
             }
             else
@@ -956,7 +966,7 @@ namespace Xrd
         float height = 0.0f;
         float uvOffsetX = 0.0f, uvScaleX = 1.0f;
         float uvOffsetY = 0.0f, uvScaleY = 1.0f;
-        bool sceneComplement = false;
+        float sceneFrost = 0.0f;
         // how blurred the drops are drawn and the shapes along a side of the atlas, see SetSceneBlur
         float sceneBlur = 0.0f;
         float sceneAtlasTiles = 2.0f;

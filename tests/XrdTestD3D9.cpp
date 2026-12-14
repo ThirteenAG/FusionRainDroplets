@@ -123,6 +123,35 @@ namespace
     // rectangle, moving with the camera, so it works on every API the same way.
     void DrawWorld()
     {
+        // --picture: the frame of a game is the scene
+        const auto& backdrop = XrdTest::Headless::Backdrop(window.width, window.height);
+        if (!backdrop.empty())
+        {
+            IDirect3DSurface9* pPicture = nullptr;
+            IDirect3DSurface9* pTarget = nullptr;
+            D3DLOCKED_RECT locked{};
+            if (SUCCEEDED(pDevice->CreateOffscreenPlainSurface(window.width, window.height, D3DFMT_X8R8G8B8, D3DPOOL_SYSTEMMEM, &pPicture, nullptr)) &&
+                SUCCEEDED(pDevice->GetRenderTarget(0, &pTarget)) && SUCCEEDED(pPicture->LockRect(&locked, nullptr, 0)))
+            {
+                for (int y = 0; y < window.height; y++)
+                    memcpy((uint8_t*)locked.pBits + (size_t)y * locked.Pitch, &backdrop[(size_t)y * window.width], (size_t)window.width * 4);
+                pPicture->UnlockRect();
+
+                IDirect3DSurface9* pCopy = nullptr;
+                if (SUCCEEDED(pDevice->CreateOffscreenPlainSurface(window.width, window.height, D3DFMT_X8R8G8B8, D3DPOOL_DEFAULT, &pCopy, nullptr)))
+                {
+                    pDevice->UpdateSurface(pPicture, nullptr, pCopy, nullptr);
+                    pDevice->StretchRect(pCopy, nullptr, pTarget, nullptr, D3DTEXF_NONE);
+                    pCopy->Release();
+                }
+            }
+            if (pTarget)
+                pTarget->Release();
+            if (pPicture)
+                pPicture->Release();
+            return;
+        }
+
         std::vector<XrdTest::Rect> rects;
 
         XrdTest::Rect sky{};
@@ -178,6 +207,18 @@ namespace
             line.height = 1.5f;
             line.color = { 0.30f, 0.34f, 0.30f, 1.0f };
             rects.push_back(line);
+        }
+
+        // --night: the scene is dark, and one lamp is lit in it
+        if (XrdTest::Mock::Night)
+        {
+            for (auto& rect : rects)
+            {
+                rect.color.r *= XrdTest::Mock::FlatNightShade;
+                rect.color.g *= XrdTest::Mock::FlatNightShade;
+                rect.color.b *= XrdTest::Mock::FlatNightShade;
+            }
+            rects.push_back({ window.width * 0.40f, window.height * 0.80f, window.height * 0.04f, window.height * 0.04f, { 1.0f, 0.85f, 0.6f, 1.0f } });
         }
 
         if (XrdTest::Headless::State().lensLight)
@@ -317,9 +358,6 @@ int main()
             // the drops go over the world, exactly what the games do at the end
             // of the scene
             XrdTest::Headless::PrepareDrops(frameIndex, window.width, window.height);
-
-            if (XrdTest::Headless::State().snow)
-                WaterDrops::SetSnow(true);
 
             WaterDrops::Process();
             WaterDrops::Render();

@@ -11,13 +11,18 @@
     },
     {
         "output":  "d3d8/flakePS8_14.cso",
-        "inputHash":  "UErZ9IQYXTOzDnrrWKk3ABoXZ29Q6eLCsskX7IqI0nw=",
-        "outputHash":  "j7pYQt4kgEeoSvZ7LnViS5K1yHa+/VtgfXnCBcawCRg="
+        "inputHash":  "nDT4BUWqC4tLMJ1nb1qmp5dIMG8+YVngtMVi9ND7zyQ=",
+        "outputHash":  "kurPZc3rb4CYh9TVAOL6WKuvulRIj1rQWECb3xehU7g="
+    },
+    {
+        "output":  "d3d8/glintPS8_14.cso",
+        "inputHash":  "or5GSjXriKmWNIC/zzym75oajuvAyhH+tuhBo5utgp0=",
+        "outputHash":  "U6kczrgL0PmYrLuLW2+/Ge5Q3+NiTmjZgzChmfEvG2U="
     },
     {
         "output":  "d3d8/flakePS8_11.cso",
-        "inputHash":  "/hkL6YyIvNWDVabjO1031QZovZVDvSETjvcOWIy/nQc=",
-        "outputHash":  "j/HW52UN9vkIdHUUvLgG9/WcLwxEyFmQeQwSfr+Keg8="
+        "inputHash":  "GRqCxS3mk0p1yhpoRHixq2xJ9dJOOydCaH97nfIz7Q8=",
+        "outputHash":  "T6mghDGn4Oe4mKUlpo7IlGnvpKv8Q0atmyKI8+hglfU="
     },
     {
         "output":  "d3d8/dropPS8_14.cso",
@@ -71,8 +76,8 @@
     },
     {
         "output":  "d3d9/dropPS9.cso",
-        "inputHash":  "FW2orvOYBlH4kHxGML4gy3sSSinfx3vhC3i9Iku68TE=",
-        "outputHash":  "Htxw1cjO14lZDlxuvodOq0oPwKrf48vXs86ppbHs0Tg="
+        "inputHash":  "X+1/B0QNy96M73yOc6DpsmaH3yfS19TejeSljLxZLAs=",
+        "outputHash":  "TTQ8dUrx5CMWkQlOcf2NBE2rQLsRRLBgXa4DWcIxdso="
     },
     {
         "output":  "d3d9/lightPS9.cso",
@@ -81,23 +86,23 @@
     },
     {
         "output":  "d3d10/dropVS10.cso",
-        "inputHash":  "fQ6GnqGyNlnzubFstydwd33+IePG1BRiEh9FZuD5qsI=",
-        "outputHash":  "jQt20qGu2ezLFkCIb7pWoOMlTaq/KTEQW2neP0Ra908="
+        "inputHash":  "3YzQ9TzYxp9jBSiSsC7euImD6GEFJdRvqSCyNXsazUU=",
+        "outputHash":  "SPpwLqNyRr6GzvSqYzpz8a2qIz6Ii0BAuY06gAmQKSg="
     },
     {
         "output":  "d3d10/dropPS10.cso",
-        "inputHash":  "+MFzTHYAuFLWEHDwG95r7eX0QRcaRRwu+IOH81BEbME=",
-        "outputHash":  "qdsMqKIdzITbaJHZoiLWxWlIc84DtDsCkyQxNx/HBoI="
+        "inputHash":  "udH4v4SgS53FEfCiu2z5vhTv3hmMOGKBpuUNWAg6cHE=",
+        "outputHash":  "Qp5+udCEEIhnFmJCMfbqDauWDwCiWF3lZPdktxq0LlU="
     },
     {
         "output":  "d3d12/dropVS12.cso",
-        "inputHash":  "tJnOF3QClqkyEorYpkVJs+2l/KCYhNjlo4cG2JTJo/E=",
-        "outputHash":  "CgaMR7GPMCThRYHlOOfxmj+cvRp40Kvwut0ltAQd/lI="
+        "inputHash":  "hE27E21gnP8JLY63hBRBnYKQc8lak/CK+/rgYE3MjzQ=",
+        "outputHash":  "WTi2jELyqyTjNjYt31qeIVrqlgrafOjzVcKg1DYbm80="
     },
     {
         "output":  "d3d12/dropPS12.cso",
-        "inputHash":  "JPFglq3g6isU6vuG6DtNSuaqT1ggQ33+AUzvXzEL/s0=",
-        "outputHash":  "V7vtp7JQE3INNgznDiTgiB54xMlFd+nAN7GEhf3dkQ4="
+        "inputHash":  "rqImkc0Zf5Neeq5Dur2f34HEU3cE1fUzL2IsW9vhbB0=",
+        "outputHash":  "sUIlsm2CiT0L0j1l4/OIHSAPYHWbxePALuoq5pVcn0Y="
     },
     {
         "output":  "d3d12/mipVS12.cso",
@@ -111,13 +116,13 @@
     },
     {
         "output":  "vulkan/spirv.h",
-        "inputHash":  "wAwF+vhLwjyezrlXfg4zAu74llozxQ8Tpx6mNpTbXj4=",
-        "outputHash":  "bE1oE706PWE+ikTcM+Y6cr3+xXO2HBrAoUKzYNvA9+k="
+        "inputHash":  "9AJn85+EbbvqDJ4xbFlZt/9cgc0MLqDfqfUWbNuidC0=",
+        "outputHash":  "WSPYRGeczo6kXT2/B3tkeEdXO2gtviYktFmBP2/Tvjw="
     },
     {
         "output":  "opengl.h",
-        "inputHash":  "EVqgQnWAoaAbP2K+Onhqy+1I86zESi2pgJ/0yEP++4Q=",
-        "outputHash":  "6zs6lRCwb0h613MDrmRsNLM+fzJQXUeIXquzMBKYN4M="
+        "inputHash":  "JYYzfemsy9eORjydQoeBh76HOMkGwa50RAlPuhbtrOk=",
+        "outputHash":  "LiKK0DIpRbAxWc785UkMHoEJ85rPIZd3CswAEsw7XoQ="
     },
     {
         "output":  "tests.h",
@@ -126,7 +131,7 @@
     },
     {
         "output":  "thin3d.h",
-        "inputHash":  "EbAfPCd1cDQ0T+xVeU9zx6EfZM2/dbnMaliDqUo3RrM=",
-        "outputHash":  "vvJYreL0XrKAalXuFxfUDD2Ot9VC9x9rNoxgzbneBXs="
+        "inputHash":  "n24iMlKH2VMpKilJBCt6LfYBlrhHeiM3f/TgbEZaxTw=",
+        "outputHash":  "Zc7hoWosUE/f6MuE/fBVzeDIyARUTBVi2P516cIripk="
     }
 ]

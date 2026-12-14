@@ -1255,7 +1255,7 @@ public:
         if (isBlood)
             SpawnDrops((int32_t)whole, 0xFF, 0x00, 0x00, false, true);
         else
-            SpawnDrops((int32_t)whole, bEnableSnow ? SnowShade : 0xFF, bEnableSnow ? SnowShade : 0xFF, bEnableSnow ? SnowShade : 0xFF, weather);
+            SpawnDrops((int32_t)whole, 0xFF, 0xFF, 0xFF, weather);
     }
 
     // The intensity of the rain on the lens out of the intensity of its
@@ -1905,7 +1905,7 @@ public:
         drop.y = y;
         drop.size = size;
         // one of the shapes of the atlas, or the whole of the fallback mask
-        drop.uv_index = ms_atlasUsed ? GetRandomInt((bEnableSnow ? (ms_snowMap ? SnowMapShapes : SnowShapes) : AtlasShapes) - 1) : -1;
+        drop.uv_index = ms_atlasUsed ? GetRandomInt((bEnableSnow ? SnowShapes : AtlasShapes) - 1) : -1;
         // A size past the range of the settings (a test, a splash of a game) would
         // otherwise turn the window of the frame the drop shows inside out.
         drop.uvsize = std::clamp((SC(MaxSize) - size + 1.0f) / (SC(MaxSize) - SC(MinSize) + 1.0f), 0.0f, 1.0f);
@@ -2077,8 +2077,7 @@ public:
         // A screen full of the drops of the rain, landed the way any of them
         // lands (see SpawnDrops): of its sizes, for its life, and moved by the air
         // like the rest, or flakes of snow when it snows.
-        const int shade = bEnableSnow ? SnowShade : 0xFF;
-        SpawnDrops(n, shade, shade, shade);
+        SpawnDrops(n, 0xFF, 0xFF, 0xFF);
     }
 
     static inline void Clear()
@@ -2389,15 +2388,10 @@ public:
             ms_atlasUsed = false;
 
             // Flakes of snow are drawn with shapes of their own, clusters of
-            // small specks of ice (source/resources/lenssnow.png, ten flakes laid
-            // out the way the drops of the rain are). The renderers whose shaders
-            // draw a flake the way Forza Horizon 4 does take the flakes of that
-            // game instead, see FlakeShaders.
-            ms_snowMap = bEnableSnow && FlakeShaders();
-            if (LoadMask(bEnableSnow ? (ms_snowMap ? IDR_SNOWLENSMAP : IDR_SNOWDROPMASK) : IDR_DROPMASK, pixels, width, height))
+            // small specks of clear ice, see SnowShapes.
+            ms_snowMap = bEnableSnow;
+            if (LoadMask(bEnableSnow ? IDR_SNOWLENSMAP : IDR_DROPMASK, pixels, width, height))
             {
-                if (ms_snowMap && Xrd::GetRenderer() == Xrd::RENDERER_D3D8 && !Xrd::DrawsWithD3D9Shaders())
-                    SoftenFlakes(pixels, width, height);
                 ms_maskTex = Xrd::CreateTexture(width, height, pixels.data());
                 ms_maskSize = width;
                 ms_atlasUsed = ms_maskTex != nullptr;
@@ -2503,35 +2497,19 @@ public:
     // fourteen shapes, four along each side
     static constexpr int AtlasTiles = 4;
     static constexpr int AtlasShapes = 14;
-    // the shapes of the flakes of snow in their own atlas, see Init
-    static constexpr int SnowShapes = 10;
-    // The flakes of Forza Horizon 4, source/resources/lenssnowmap.png: the ten
-    // of the game, each taking half of its tile and the rest room for the blur
-    // of the shader, and the last of them three times more, which is what the
-    // game picks (its fourteen shapes of the rain out of ten flakes). The
-    // renderers whose shaders draw them are FlakeShaders.
-    static constexpr int SnowMapShapes = 14;
-    static constexpr float SnowMapShare = 0.5f;
+    // The flakes of snow, source/resources/lenssnowmap.png, laid out the way the drops
+    // of the rain are: a map of the ice of ten flakes, its normals, how thick it is and
+    // where it is, each taking half of its tile. The last of them is there four times
+    // more, so there are as many of them as shapes of the rain.
+    static constexpr int SnowShapes = 14;
+    static constexpr float FlakeShare = 0.5f;
     static inline bool ms_snowMap = false;
     // how much of its tile a shape takes, see tools of the atlas and the shaders
     static constexpr float ShapeShare = 0.6f;
-    // A flake of snow refracts with a scale of 3 instead of 7, through a shape
-    // that is half as steep: what it shows is the picture around it, turned
-    // round and a little squeezed.
-    // On the renderers without the shaders of Direct3D 9 and above a flake shows
-    // the frame from this close round it, mirrored: each speck of it shows the
-    // frame a little displaced, the way a bead of water bends it, and the shade
-    // of the atlas darkens its rim (see source/resources/lenssnow.png). The
-    // flakes are clear water with a touch of frost, see SnowMilk.
-    static constexpr float SnowRefractionReach = 0.07f;
-    // How milky a flake is on those renderers, see Xrd::SetSceneFrost: the frost
-    // of a flake is a few hundredths of their thickness.
-    static constexpr float SnowMilk = 0.05f;
-    // How much a flake of snow is frosted: what it shows is blurred by this
-    // much more than a drop of rain (two levels of the chain for every one),
-    // and it is a little darker, see SnowShade.
-    static constexpr float SnowFrost = 0.35f;
-    static constexpr int SnowShade = 235;
+    // How much of the light around it the thickest ice of a flake scatters, see
+    // Xrd::SetSceneFrost: a trace, a flake is clear ice, seen by what it bends and by
+    // its edges that glint.
+    static constexpr float SnowFrost = 0.1f;
 
     // What a soft drop of rain shows on the renderers whose shaders draw it, see
     // source/shaders/d3d10/drops.hlsl: the picture round it, upside down and
@@ -2555,60 +2533,6 @@ public:
             api == Xrd::RENDERER_D3D11 || api == Xrd::RENDERER_D3D12;
     }
 
-    // The shader of Direct3D 8 cannot blur a flake the way Forza Horizon 4 does
-    // (see source/shaders/d3d10/drops.hlsl), so the outline of its specks is
-    // blurred once instead: the mask of the atlas is made the cover of the specks,
-    // whole where the game draws one, and blurred by the blur of the game over a
-    // flake of the size the most of them have, about 1.9 of the texels of a
-    // flake, see SnowMapShare and source/shaders/d3d8/flakePS8.hlsl.
-    static inline void SoftenFlakes(std::vector<uint8_t>& pixels, int32_t width, int32_t height)
-    {
-        constexpr float Sigma = 1.9f;
-        constexpr int Reach = 6;
-        float weights[Reach * 2 + 1];
-        float sum = 0.0f;
-        for (int i = -Reach; i <= Reach; i++)
-            sum += weights[i + Reach] = expf(-0.5f * (float)(i * i) / (Sigma * Sigma));
-        for (float& w : weights)
-            w /= sum;
-
-        // a speck is where the mask is over 0.025
-        std::vector<float> cover((size_t)width * height);
-        for (size_t i = 0; i < cover.size(); i++)
-            cover[i] = pixels[i * 4 + 3] > 6 ? 255.0f : 0.0f;
-
-        std::vector<float> blurred(cover.size());
-        for (int pass = 0; pass < 2; pass++)
-        {
-            for (int32_t y = 0; y < height; y++)
-            {
-                for (int32_t x = 0; x < width; x++)
-                {
-                    float value = 0.0f;
-                    for (int i = -Reach; i <= Reach; i++)
-                    {
-                        const int32_t sx = pass == 0 ? std::clamp(x + i, 0, width - 1) : x;
-                        const int32_t sy = pass == 1 ? std::clamp(y + i, 0, height - 1) : y;
-                        value += weights[i + Reach] * cover[(size_t)sy * width + sx];
-                    }
-                    blurred[(size_t)y * width + x] = value;
-                }
-            }
-            cover.swap(blurred);
-        }
-
-        for (size_t i = 0; i < cover.size(); i++)
-            pixels[i * 4 + 3] = (uint8_t)std::clamp(cover[i] + 0.5f, 0.0f, 255.0f);
-    }
-
-    // The renderers whose shaders draw a flake of snow the way Forza Horizon 4
-    // does, out of its own flakes, see source/shaders/d3d10/drops.hlsl and
-    // source/shaders/d3d8/flakePS8.hlsl.
-    static inline bool FlakeShaders()
-    {
-        return LensShaders() || Xrd::GetRenderer() == Xrd::RENDERER_D3D8;
-    }
-
     // A drop that travels over the glass is drawn out along its way: one that
     // crosses its own size in a sixtieth of a second is almost twice as long as
     // it is wide, and none is drawn out further than that. Some of what it gains
@@ -2622,7 +2546,7 @@ public:
     // middle to the edge of its quad, see AddDropQuad.
     static inline float LensReach()
     {
-        return bEnableSnow ? SnowRefractionReach : (LensShaders() ? LensWindow : RefractionReach);
+        return LensShaders() ? LensWindow : RefractionReach;
     }
 
     static inline void AddDropQuad(float x, float y, float size, float uvsize, uint32_t color, int uv_index, bool lens,
@@ -2665,7 +2589,7 @@ public:
         // screen whichever way the shape of the drop is turned.
         // the shape takes ShapeShare of its tile of the atlas, the rest is room
         // for the blur of a soft drop, so the quad is that much larger
-        const float scale = size * 0.5f / (uv_index >= 0 ? (ms_snowMap ? SnowMapShare : ShapeShare) : 1.0f);
+        const float scale = size * 0.5f / (uv_index >= 0 ? (ms_snowMap ? FlakeShare : ShapeShare) : 1.0f);
         const float c = cosf(rotation);
         const float sn = sinf(rotation);
 
@@ -2695,6 +2619,13 @@ public:
             const float reach = LensReach();
             vertex.u1 = cu - ox * reach;
             vertex.v1 = cv - oy * reach;
+
+            // ice is seen through where it lies, it does not turn the picture round
+            if (bEnableSnow)
+            {
+                vertex.u1 = vertex.x / ms_fbWidth;
+                vertex.v1 = vertex.y / ms_fbHeight;
+            }
 
             ms_vertices.push_back(vertex);
         }
@@ -2931,14 +2862,9 @@ public:
         Xrd::SetProjection(Xrd::PROJECTION_SCREEN);
         Xrd::SetSceneUVScale(ms_UVXOffset, ms_UVXScale, ms_UVYOffset, ms_UVYScale);
         Xrd::SetSceneSampling(true);
-        // A flake of snow is frosted water: what it shows is blurred a level of
-        // the chain further than a drop of rain and softens its edge, whatever
-        // DropBlur asks for the rain, see SnowFrost.
-        Xrd::SetSceneComplement(false);
-        Xrd::SetSceneFrost(bEnableSnow ? SnowMilk : 0.0f);
-        // A flake of snow is drawn crisp: what a speck shows is blurred by its
-        // frost, which is a few hundredths of it, so a speck refracts the frame
-        // sharply, see SnowRefraction.
+        Xrd::SetSceneFrost(bEnableSnow ? SnowFrost : 0.0f);
+        // A flake of snow is drawn crisp: its specks refract the frame sharply, see
+        // SnowRefraction.
         Xrd::SetSceneBlur(bEnableSnow ? 0.0f : fDropBlur, ms_atlasUsed ? (float)AtlasTiles : 1.0f,
             bEnableSnow ? SnowRefraction : Refraction, (float)ms_maskSize);
         // A drop and the water between it and its trail are two quads, see

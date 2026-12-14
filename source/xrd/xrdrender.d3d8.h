@@ -116,7 +116,7 @@ namespace Xrd
             // A device that is lost, or whose last reset failed, has dropped its shaders already and crashes when
             // asked to delete one: the handles are only forgotten then.
             if (pDevice && FAILED(pDevice->TestCooperativeLevel()))
-                pDropShader = pBlurShader = pLightShader = pFadeShader = pFlakeShader = 0;
+                pDropShader = pBlurShader = pLightShader = pFadeShader = pFlakeShader = pGlintShader = 0;
             ReleaseResources();
             // a target handed over before the reset may be gone with it
             pTargetOverride = nullptr;
@@ -309,11 +309,6 @@ namespace Xrd
             uvScaleY = scaleY;
         }
 
-        void SetSceneComplement(bool enabled) override
-        {
-            sceneComplement = enabled;
-        }
-
         // kept for the backend of Direct3D 9 the drops may be drawn with, see
         // RenderD3D9
         void SetSceneBlur(float blur, float atlasTiles, float refraction, float maskSize) override
@@ -324,9 +319,9 @@ namespace Xrd
             sceneMaskSize = maskSize;
         }
 
-        void SetSceneFrost(float milk) override
+        void SetSceneFrost(float frost) override
         {
-            sceneFrost = milk;
+            sceneFrost = frost;
         }
 
         void SetSceneSampling(bool enabled) override
@@ -432,15 +427,15 @@ namespace Xrd
                 // Whether this batch of drops is drawn with the shader of the
                 // refraction: the light of the frame is a light of the screen and
                 // the copy of the frame is what the shader is handed, so a frame
-                // that is drawn with the complement of itself, one that is not
-                // sampled at all, and the streaks that live in the world are drawn
+                // that is not sampled at all, and the streaks that live in the world are drawn
                 // the way they always were.
-                const bool bRefract = bShaderDrops && projection == PROJECTION_SCREEN && sceneSampling &&
-                    !sceneComplement;
+                const bool bRefract = bShaderDrops && projection == PROJECTION_SCREEN && sceneSampling;
                 // A flake of snow, which refracts by the 3 of the snow and not by
-                // the 7 of the rain, is drawn the way Forza Horizon 4 draws one,
-                // see flakePS8.hlsl: it takes no light of the frame around it.
+                // the 7 of the rain, is clear ice, see flakePS8.hlsl: it takes no
+                // light out of the field, its edges find theirs in the small copy of
+                // the frame, in a pass over the flakes, see glintPS8.hlsl.
                 const bool bFlake = bRefract && pFlakeShader && sceneRefraction < 4.0f;
+                const bool bGlint = bFlake && pGlintShader && EnsureField(desc);
 
                 // The light of the frame is found before a single drop is drawn, into
                 // a field of its own, and every pass of that is a pass of its own:
@@ -452,17 +447,20 @@ namespace Xrd
                     RenderLightField(desc, pDepthTexture);
                     pDevice->SetRenderTarget(pTarget, nullptr);
                 }
+                else if (bGlint)
+                {
+                    RenderFrameField();
+                    pDevice->SetRenderTarget(pTarget, nullptr);
+                }
 
                 ApplyState(desc);
 
-                if (bRefract && !bFlake)
+                if (bRefract)
                 {
-                    // the field the light was gathered into, on the third stage
-                    pDevice->SetTexture(2, pLightField);
+                    // the field the light was gathered into, on the third stage, and
+                    // for a flake the copy of the frame once more
+                    pDevice->SetTexture(2, bFlake ? pSceneTexture : pLightField);
                     SetStageSampler(2);
-
-                    // (a flake of snow samples the frame like a drop of water,
-                    // through the small window of WaterDrops::SnowRefractionReach)
                 }
                 else
                 {
@@ -499,17 +497,8 @@ namespace Xrd
                             pDst[i].color = pVertices[i].color;
                             // The second colour of the vertex: how much of the
                             // light of the frame around it the drop takes in its
-                            // alpha, and the milk of a flake of snow in its colour,
-                            // see dropPS8.hlsl. A flake takes the light around it
-                            // half as much as a drop of clear water does, so a flake
-                            // by a lamp glows in its colour.
-                            if (sceneFrost > 0.0f)
-                            {
-                                const uint32_t milk = (uint32_t)(std::clamp(sceneFrost, 0.0f, 1.0f) * 255.0f);
-                                pDst[i].lens = 0x80000000 | (milk << 16) | (milk << 8) | milk;
-                            }
-                            else
-                                pDst[i].lens = lens ? 0xFF000000 : 0x00000000;
+                            // alpha, see dropPS8.hlsl.
+                            pDst[i].lens = lens ? 0xFF000000 : 0x00000000;
                             pDst[i].u0 = lens ? pVertices[i].u0 + AtlasLightMarker : pVertices[i].u0;
                             pDst[i].v0 = pVertices[i].v0;
                             pDst[i].u1 = pVertices[i].u1 * uvScaleX + uvOffsetX;
@@ -553,8 +542,8 @@ namespace Xrd
                         // the shader, see dropPS8.hlsl and LightStrength
                         const float strength[4] = { LightStrength - 1.0f, 1.0f, 1.0f, 1.0f };
                         // the bend of a normal of a flake, see flakePS8.hlsl
-                        const float bend[4] = { -FlakeBend * uvScaleX, -FlakeBend * uvScaleY, 0.0f, 0.0f };
-                        pDevice->SetPixelShaderConstant(0, bFlake ? bend : strength, 1);
+                        const float flake[4] = { -FlakeBend * uvScaleX, -FlakeBend * uvScaleY, 0.0f, 0.0f };
+                        pDevice->SetPixelShaderConstant(0, bFlake ? flake : strength, 1);
                         pDevice->SetPixelShader(bFlake ? pFlakeShader : pDropShader);
                     }
                     else if (projection == PROJECTION_SCREEN)
@@ -607,6 +596,26 @@ namespace Xrd
                     {
                         pDevice->SetIndices(pIndexBuffer, 0);
                         pDevice->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, numVertices, 0, numIndices / 3);
+
+                        // the glints of the flakes, added to them, see glintPS8.hlsl
+                        if (bGlint)
+                        {
+                            for (DWORD stage = 1; stage < 5; stage++)
+                            {
+                                pDevice->SetTexture(stage, pFields[FIELD_FRAME]);
+                                SetStageSampler(stage);
+                            }
+
+                            // the same on the screen both ways
+                            const float aspect = (float)desc.Height / (float)desc.Width;
+                            const float reach[8] = { GlintReach * aspect, GlintReach, 2.0f * GlintReach * aspect, 2.0f * GlintReach,
+                                3.0f * GlintReach * aspect, 3.0f * GlintReach, 0.0f, 0.0f };
+                            pDevice->SetPixelShaderConstant(0, reach, 2);
+                            pDevice->SetPixelShader(pGlintShader);
+                            pDevice->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
+                            pDevice->SetRenderState(D3DRS_COLORWRITEENABLE, 0x00000007);
+                            pDevice->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, numVertices, 0, numIndices / 3);
+                        }
                     }
                     else
                     {
@@ -734,6 +743,7 @@ namespace Xrd
             if (pLightShader) { pDevice->DeletePixelShader(pLightShader); pLightShader = 0; }
             if (pFadeShader) { pDevice->DeletePixelShader(pFadeShader); pFadeShader = 0; }
             if (pFlakeShader) { pDevice->DeletePixelShader(pFlakeShader); pFlakeShader = 0; }
+            if (pGlintShader) { pDevice->DeletePixelShader(pGlintShader); pGlintShader = 0; }
             pLightField = nullptr;
 
             shaderAttempted = false;
@@ -883,10 +893,20 @@ namespace Xrd
             pDevice->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
             pDevice->SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_DIFFUSE);
             pDevice->SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_TEXTURE);
-            if (sceneSampling)
+            if (sceneSampling && sceneFrost > 0.0f)
+            {
+                // the ice of a flake of snow can not bend the frame here: it is the
+                // frame, a little lighter for the light that its edges catch
+                const DWORD light = (DWORD)(std::clamp(0.5f + 2.0f * sceneFrost, 0.0f, 1.0f) * 255.0f);
+                pDevice->SetRenderState(D3DRS_TEXTUREFACTOR, 0xFF000000 | (light << 16) | (light << 8) | light);
+                pDevice->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_MODULATE2X);
+                pDevice->SetTextureStageState(1, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+                pDevice->SetTextureStageState(1, D3DTSS_COLORARG2, D3DTA_TFACTOR);
+            }
+            else if (sceneSampling)
             {
                 pDevice->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_MODULATE);
-                pDevice->SetTextureStageState(1, D3DTSS_COLORARG1, sceneComplement ? (D3DTA_TEXTURE | D3DTA_COMPLEMENT) : D3DTA_TEXTURE);
+                pDevice->SetTextureStageState(1, D3DTSS_COLORARG1, D3DTA_TEXTURE);
                 pDevice->SetTextureStageState(1, D3DTSS_COLORARG2, D3DTA_CURRENT);
             }
             else
@@ -1021,6 +1041,7 @@ namespace Xrd
             pFadeShader = CreateShader(bPs14 ? IDR_FADE8PS14 : IDR_FADE8PS11);
             // the flakes of snow, see flakePS8.hlsl
             pFlakeShader = CreateShader(bPs14 ? IDR_FLAKE8PS14 : IDR_FLAKE8PS11);
+            pGlintShader = bPs14 ? CreateShader(IDR_GLINT8PS14) : 0;
 
             bShaderDrops = pDropShader != 0 && pBlurShader != 0 && pLightShader != 0;
         }
@@ -1336,6 +1357,25 @@ namespace Xrd
             pDevice->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, quad, sizeof(FieldVertex));
         }
 
+        // The frame as a field, which the light of the rain is found in and the glints of
+        // the flakes of snow are.
+        void RenderFrameField()
+        {
+            // the frame as a field, one texel of it to a block of eight pixels of the
+            // frame, which is the size of a rear light of a car: a light of that size is
+            // a texel or two of the field, and the texel is what carries it. Half of the
+            // field is the texel itself and half of it the box of a texel around it,
+            // because a light of the size of a texel has to stay a light of the field
+            // and not be averaged into the frame around it, and because a light that the
+            // texel itself falls between is what the box around it finds. The two of
+            // them together leave the level of a frame that is the same all over where
+            // it was, which is what the floor of the light is measured against.
+            FieldPass(pSceneTexture, pFieldSurfaces[FIELD_FRAME], 0.0f, FIELD_TEXEL, 0.125f, false);        // half of it, at the texel
+            FieldPass(pSceneTexture, pFieldSurfaces[FIELD_SCRATCH], 1.0f, FIELD_ROW, 0.25f, false);
+            FieldPass(pFields[FIELD_SCRATCH], pFieldSurfaces[FIELD_SCRATCH2], 1.0f, FIELD_COLUMN, 0.25f, false);
+            FieldPass(pFields[FIELD_SCRATCH2], pFieldSurfaces[FIELD_FRAME], 0.0f, FIELD_TEXEL, 0.125f, true); // and half, around it
+        }
+
         // The whole of the light of the frame, out of passes of four taps each. What
         // the renderers of Direct3D 9 and above gather out of in one pass of a gather
         // of thirteen by thirteen cells of four taps each, of which a light of the size
@@ -1373,19 +1413,8 @@ namespace Xrd
             IDirect3DTexture8* pScratch = pFields[FIELD_SCRATCH];
             IDirect3DTexture8* pAround = pFields[FIELD_AROUND];
 
-            // the frame as a field, one texel of it to a block of eight pixels of the
-            // frame, which is the size of a rear light of a car: a light of that size is
-            // a texel or two of the field, and the texel is what carries it. Half of the
-            // field is the texel itself and half of it the box of a texel around it,
-            // because a light of the size of a texel has to stay a light of the field
-            // and not be averaged into the frame around it, and because a light that the
-            // texel itself falls between is what the box around it finds. The two of
-            // them together leave the level of a frame that is the same all over where
-            // it was, which is what the floor of the light is measured against.
-            FieldPass(pSceneTexture, pFieldSurfaces[FIELD_FRAME], 0.0f, FIELD_TEXEL, 0.125f, false);        // half of it, at the texel
-            FieldPass(pSceneTexture, pFieldSurfaces[FIELD_SCRATCH], 1.0f, FIELD_ROW, 0.25f, false);
-            FieldPass(pScratch, pFieldSurfaces[FIELD_SCRATCH2], 1.0f, FIELD_COLUMN, 0.25f, false);
-            FieldPass(pFields[FIELD_SCRATCH2], pFieldSurfaces[FIELD_FRAME], 0.0f, FIELD_TEXEL, 0.125f, true); // and half, around it
+            RenderFrameField();
+
             // The frame the light of a drop is measured against: the frame itself
             // averaged over a wide square, six levels of two passes of four taps each,
             // the radii of them 2, 2, 4, 8, 16 and 32 texels of the field, which is
@@ -1589,7 +1618,7 @@ namespace Xrd
             pBackend9->SetMaskTexture(mask9.resource ? &mask9 : nullptr);
             pBackend9->SetProjection(projection, &worldMatrix, width, height);
             pBackend9->SetSceneUVScale(uvOffsetX, uvScaleX, uvOffsetY, uvScaleY);
-            pBackend9->SetSceneComplement(sceneComplement);
+            pBackend9->SetSceneFrost(sceneFrost);
             pBackend9->SetSceneSampling(sceneSampling);
             pBackend9->SetSceneBlur(sceneBlur, sceneAtlasTiles, sceneRefraction, sceneMaskSize);
             const bool ready = vertices ? true : pBackend9->Prepare(count);
@@ -1628,11 +1657,12 @@ namespace Xrd
         // What of the light is close enough to the camera to fall on a drop of the
         // rain on the glass in front of it, see fadePS8.hlsl and FadePass.
         DWORD pFadeShader = 0;
-        // A flake of snow, see flakePS8.hlsl, and how far the frame it shows is
-        // bent by a normal of one: the index of 0.8 and the scale of 3 of the
-        // flakes of Forza Horizon 4 come to about that much of the picture.
+        // A flake of snow, see flakePS8.hlsl, how far the frame it shows is bent by
+        // half a normal, and how far off its edges find the nearest of their light.
         DWORD pFlakeShader = 0;
-        static constexpr float FlakeBend = 0.65f;
+        DWORD pGlintShader = 0;
+        static constexpr float FlakeBend = 0.14f;
+        static constexpr float GlintReach = 0.24f;
         bool shaderAttempted = false;
         bool bShaderDrops = false;
 
@@ -1668,12 +1698,11 @@ namespace Xrd
         float height = 0.0f;
         float uvOffsetX = 0.0f, uvScaleX = 1.0f;
         float uvOffsetY = 0.0f, uvScaleY = 1.0f;
-        bool sceneComplement = false;
         float sceneBlur = 1.0f;
         float sceneAtlasTiles = 1.0f;
         float sceneRefraction = 7.0f;
         float sceneMaskSize = 256.0f;
-        // how milky a flake of snow is, see SetSceneFrost
+        // the frost of a flake of snow, see SetSceneFrost
         float sceneFrost = 0.0f;
         bool sceneSampling = true;
 

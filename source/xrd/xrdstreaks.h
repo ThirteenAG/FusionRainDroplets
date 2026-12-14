@@ -467,7 +467,7 @@ public:
 
         Xrd::SetMaskTexture(ms_texture);
         Xrd::SetSceneSampling(false);
-        Xrd::SetSceneComplement(false);
+        Xrd::SetSceneFrost(0.0f);
         Xrd::SetProjection(Xrd::PROJECTION_WORLD, &identity);
         Xrd::Render(ms_vertices.data(), (int)ms_vertices.size(), Xrd::PRIMITIVE_TRIANGLES);
     }

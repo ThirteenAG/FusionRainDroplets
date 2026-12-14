@@ -262,9 +262,9 @@ namespace Xrd
             uvScaleY = scaleY;
         }
 
-        void SetSceneComplement(bool enabled) override
+        void SetSceneFrost(float frost) override
         {
-            sceneComplement = enabled;
+            sceneFrost = frost;
         }
 
         void SetSceneSampling(bool enabled) override
@@ -361,8 +361,8 @@ namespace Xrd
             constants.uvOffset[1] = uvOffsetY;
             constants.uvScale[0] = uvScaleX;
             constants.uvScale[1] = uvScaleY;
-            constants.sceneComplement[0] = sceneComplement ? 1.0f : 0.0f;
-            constants.sceneComplement[1] = sceneSampling ? 1.0f : 0.0f;
+            constants.sceneMode[0] = sceneFrost;
+            constants.sceneMode[1] = sceneSampling ? 1.0f : 0.0f;
 
             pDrawing->BindPipeline(pipeline);
             pDrawing->UpdateDynamicUniformBuffer(&constants, sizeof(constants));
@@ -395,7 +395,7 @@ namespace Xrd
             float projection[16];
             float uvOffset[4];
             float uvScale[4];
-            float sceneComplement[4];
+            float sceneMode[4];
         };
 
         void UpdateTarget(const Thin3DTarget* pTarget)
@@ -584,7 +584,7 @@ namespace Xrd
                 { "projection", 0, -1, UniformType::MATRIX4X4, 0 },
                 { "uvOffset", 0, -1, UniformType::FLOAT4, 64 },
                 { "uvScale", 0, -1, UniformType::FLOAT4, 80 },
-                { "sceneComplement", 0, -1, UniformType::FLOAT4, 96 },
+                { "sceneMode", 0, -1, UniformType::FLOAT4, 96 },
             } };
 
             static const SamplerDef samplerDefs[2] = {
@@ -838,7 +838,7 @@ namespace Xrd
         Matrix projectionMatrix = Matrix::Identity();
         float uvOffsetX = 0.0f, uvScaleX = 1.0f;
         float uvOffsetY = 0.0f, uvScaleY = 1.0f;
-        bool sceneComplement = false;
+        float sceneFrost = 0.0f;
         bool sceneSampling = true;
 
         std::vector<Vertex> staging;

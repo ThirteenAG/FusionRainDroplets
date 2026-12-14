@@ -268,9 +268,9 @@ namespace Xrd
             uvScaleY = scaleY;
         }
 
-        void SetSceneComplement(bool enabled) override
+        void SetSceneFrost(float frost) override
         {
-            sceneComplement = enabled;
+            sceneFrost = frost;
         }
 
         void SetSceneSampling(bool enabled) override
@@ -417,10 +417,10 @@ namespace Xrd
                 constants.uvOffset[1] = uvOffsetY;
                 constants.uvScale[0] = uvScaleX;
                 constants.uvScale[1] = uvScaleY;
-                constants.sceneComplement[0] = sceneComplement ? 1.0f : 0.0f;
-            constants.sceneComplement[1] = sceneSampling ? 1.0f : 0.0f;
-            constants.sceneComplement[2] = sceneBlur * 2.0f;
-            constants.sceneComplement[3] = sceneRefraction;
+                constants.sceneMode[0] = sceneFrost;
+            constants.sceneMode[1] = sceneSampling ? 1.0f : 0.0f;
+            constants.sceneMode[2] = sceneBlur * 2.0f;
+            constants.sceneMode[3] = sceneRefraction;
             constants.uvScale[2] = sceneAtlasTiles;
             constants.uvScale[3] = sceneBlur;
 
@@ -470,7 +470,7 @@ namespace Xrd
             float projection[16];
             float uvOffset[4];
             float uvScale[4];
-            float sceneComplement[4];
+            float sceneMode[4];
         };
 
         struct SavedState
@@ -1030,7 +1030,7 @@ namespace Xrd
         float height = 0.0f;
         float uvOffsetX = 0.0f, uvScaleX = 1.0f;
         float uvOffsetY = 0.0f, uvScaleY = 1.0f;
-        bool sceneComplement = false;
+        float sceneFrost = 0.0f;
         // how blurred the drops are drawn and the shapes along a side of the atlas, see SetSceneBlur
         float sceneBlur = 0.0f;
         float sceneAtlasTiles = 2.0f;

@@ -178,6 +178,28 @@ namespace
 
     void DrawWorld()
     {
+        // --picture: the frame of a game is the scene
+        const auto& backdrop = XrdTest::Headless::Backdrop(window.width, window.height);
+        if (!backdrop.empty())
+        {
+            IDirect3DSurface8* pPicture = nullptr;
+            IDirect3DSurface8* pTarget = nullptr;
+            D3DLOCKED_RECT locked{};
+            if (SUCCEEDED(pDevice->CreateImageSurface(window.width, window.height, D3DFMT_X8R8G8B8, &pPicture)) &&
+                SUCCEEDED(pDevice->GetRenderTarget(&pTarget)) && SUCCEEDED(pPicture->LockRect(&locked, nullptr, 0)))
+            {
+                for (int y = 0; y < window.height; y++)
+                    memcpy((uint8_t*)locked.pBits + (size_t)y * locked.Pitch, &backdrop[(size_t)y * window.width], (size_t)window.width * 4);
+                pPicture->UnlockRect();
+                pDevice->CopyRects(pPicture, nullptr, 0, pTarget, nullptr);
+            }
+            if (pTarget)
+                pTarget->Release();
+            if (pPicture)
+                pPicture->Release();
+            return;
+        }
+
         std::vector<XrdTest::Rect> rects;
 
         rects.push_back({ 0.0f, 0.0f, (float)window.width, (float)window.height * 0.62f, { 0.35f, 0.45f, 0.65f, 1.0f } });
@@ -200,6 +222,18 @@ namespace
             const float z = fmodf((float)i * 2.5f + camera.z * 6.0f, 100.0f);
             const float y = (float)window.height * 0.62f + (float)window.height * 0.38f * (z / 100.0f) * (z / 100.0f);
             rects.push_back({ 0.0f, y, (float)window.width, 1.5f, { 0.30f, 0.34f, 0.30f, 1.0f } });
+        }
+
+        // --night: the scene is dark, and one lamp is lit in it
+        if (XrdTest::Mock::Night)
+        {
+            for (auto& rect : rects)
+            {
+                rect.color.r *= XrdTest::Mock::FlatNightShade;
+                rect.color.g *= XrdTest::Mock::FlatNightShade;
+                rect.color.b *= XrdTest::Mock::FlatNightShade;
+            }
+            rects.push_back({ window.width * 0.40f, window.height * 0.80f, window.height * 0.04f, window.height * 0.04f, { 1.0f, 0.85f, 0.6f, 1.0f } });
         }
 
         // --lens-light: the world is dark and two bright lamps sit right next to
@@ -392,9 +426,6 @@ int main()
 
 
             XrdTest::Headless::PrepareDrops(frameIndex, window.width, window.height);
-
-            if (XrdTest::Headless::State().snow)
-                WaterDrops::SetSnow(true);
 
             WaterDrops::Process();
 

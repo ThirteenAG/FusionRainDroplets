@@ -6,7 +6,7 @@ layout(binding = 0, std140) uniform XrdConstants
     mat4 projection;
     vec4 uvOffset;
     vec4 uvScale;
-    vec4 sceneComplement;
+    vec4 sceneMode;
 };
 
 layout(location = 0) in vec3 Position;

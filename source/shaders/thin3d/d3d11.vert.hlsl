@@ -4,7 +4,7 @@ cbuffer XrdConstants : register(b0)
     float4x4 projection;
     float4 uvOffset;
     float4 uvScale;
-    float4 sceneComplement;
+    float4 sceneMode;
 };
 
 struct VSInput

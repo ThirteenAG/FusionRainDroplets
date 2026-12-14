@@ -495,6 +495,18 @@ namespace
             const float y = swapChainExtent.height * 0.62f + swapChainExtent.height * 0.38f * (z / 100.0f) * (z / 100.0f);
             rects.push_back({ 0.0f, y, (float)swapChainExtent.width, 1.5f, 0.30f, 0.34f, 0.30f, 1.0f });
         }
+
+        // --night: the scene is dark, and one lamp is lit in it
+        if (XrdTest::Mock::Night)
+        {
+            for (auto& rect : rects)
+            {
+                rect.r *= XrdTest::Mock::FlatNightShade;
+                rect.g *= XrdTest::Mock::FlatNightShade;
+                rect.b *= XrdTest::Mock::FlatNightShade;
+            }
+            rects.push_back({ (float)swapChainExtent.width * 0.40f, (float)swapChainExtent.height * 0.80f, (float)swapChainExtent.height * 0.04f, (float)swapChainExtent.height * 0.04f, 1.0f, 0.85f, 0.6f, 1.0f });
+        }
     }
 
     void BuildUi(std::vector<Rect>& rects)

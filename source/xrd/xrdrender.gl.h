@@ -501,9 +501,9 @@ namespace Xrd
             presentSceneFlipY = enabled;
         }
 
-        void SetSceneComplement(bool enabled) override
+        void SetSceneFrost(float frost) override
         {
-            sceneComplement = enabled;
+            sceneFrost = frost;
         }
 
         void SetSceneSampling(bool enabled) override
@@ -664,7 +664,7 @@ namespace Xrd
             GLFunctions::glUniformMatrix4fv(uniformProjection, 1, GL_FALSE, &projectionMatrix.m[0][0]);
             GLFunctions::glUniform2f(uniformUvOffset, uvOffsetX, uvOffsetY);
             GLFunctions::glUniform2f(uniformUvScale, uvScaleX, uvScaleY);
-            GLFunctions::glUniform1f(uniformSceneComplement, sceneSampling ? (sceneComplement ? 1.0f : 0.0f) : -1.0f);
+            GLFunctions::glUniform1f(uniformSceneFrost, sceneFrost);
 
             GLFunctions::glActiveTexture(GL_TEXTURE0);
             glBindTexture(GL_TEXTURE_2D, (GLuint)(uintptr_t)sceneTexture);
@@ -860,7 +860,7 @@ namespace Xrd
             uniformMaskTexture = GLFunctions::glGetUniformLocation(program, "maskTexture");
             uniformUvOffset = GLFunctions::glGetUniformLocation(program, "uvOffset");
             uniformUvScale = GLFunctions::glGetUniformLocation(program, "uvScale");
-            uniformSceneComplement = GLFunctions::glGetUniformLocation(program, "sceneComplement");
+            uniformSceneFrost = GLFunctions::glGetUniformLocation(program, "sceneFrost");
 
             // the vertices and the indices of every draw come out of these
             GLFunctions::glGenBuffers(1, &vertexBuffer);
@@ -1088,7 +1088,7 @@ namespace Xrd
         GLint uniformMaskTexture = -1;
         GLint uniformUvOffset = -1;
         GLint uniformUvScale = -1;
-        GLint uniformSceneComplement = -1;
+        GLint uniformSceneFrost = -1;
 
         void* sceneTexture = nullptr;
         int32_t sceneWidth = 0;
@@ -1102,7 +1102,7 @@ namespace Xrd
         float uvScaleX = 1.0f;
         float uvScaleY = -1.0f;
 
-        bool sceneComplement = false;
+        float sceneFrost = 0.0f;
         bool sceneSampling = true;
 
         // See SetPresentSceneFlipY: a frame that was read out of a window is the other way up

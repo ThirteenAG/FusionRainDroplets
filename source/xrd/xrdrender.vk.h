@@ -399,9 +399,9 @@ namespace Xrd
             uvScaleY = scaleY;
         }
 
-        void SetSceneComplement(bool enabled) override
+        void SetSceneFrost(float frost) override
         {
-            sceneComplement = enabled;
+            sceneFrost = frost;
         }
 
         void SetSceneSampling(bool enabled) override
@@ -462,8 +462,8 @@ namespace Xrd
             constants.uvOffset[1] = uvOffsetY;
             constants.uvScale[0] = uvScaleX;
             constants.uvScale[1] = uvScaleY;
-            constants.sceneComplement[0] = sceneComplement ? 1.0f : 0.0f;
-            constants.sceneComplement[1] = sceneSampling ? 1.0f : 0.0f;
+            constants.sceneMode[0] = sceneFrost;
+            constants.sceneMode[1] = sceneSampling ? 1.0f : 0.0f;
 
             void* pConstantMapped = nullptr;
             if (vkMapMemory(device, constantMemory, 0, sizeof(Constants), 0, &pConstantMapped) == VK_SUCCESS)
@@ -571,7 +571,7 @@ namespace Xrd
             float projection[16];
             float uvOffset[4];
             float uvScale[4];
-            float sceneComplement[4];
+            float sceneMode[4];
         };
 
         struct TargetStateInfo
@@ -1649,7 +1649,7 @@ namespace Xrd
         float uvOffsetY = 0.0f;
         float uvScaleX = 1.0f;
         float uvScaleY = 1.0f;
-        bool sceneComplement = false;
+        float sceneFrost = 0.0f;
         bool sceneSampling = true;
     };
 

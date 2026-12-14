@@ -55,6 +55,7 @@ namespace
 
     float deltaTime = 1.0f / 60.0f;
     int uiSelection = 0;
+    bool borrowedLists = false;     // --borrowed-lists, see BorrowedLists
     constexpr int MaxVertices = 8192;
     constexpr int MaxIndices = MaxVertices / 4 * 6;
 
@@ -110,6 +111,14 @@ namespace
         if (SUCCEEDED(D3D12GetDebugInterface(__uuidof(ID3D12Debug), (void**)&pDebug)) && pDebug)
         {
             pDebug->EnableDebugLayer();
+
+            ID3D12Debug1* pDebug1 = nullptr;
+            if (borrowedLists && SUCCEEDED(pDebug->QueryInterface(__uuidof(ID3D12Debug1), (void**)&pDebug1)))
+            {
+                pDebug1->SetEnableGPUBasedValidation(TRUE);
+                pDebug1->Release();
+            }
+
             pDebug->Release();
         }
 
@@ -496,12 +505,360 @@ namespace
         WaterDrops::at = { sinf(camera.yaw) * cosPitch, sinf(camera.pitch), cosf(camera.yaw) * cosPitch };
         WaterDrops::pos = { camera.x, camera.y, camera.z };
     }
+
+    // --borrowed-lists: the drops are recorded into the lists of a game, which submits
+    // them on a queue of its own and has several frames in flight. The queue is held back
+    // on purpose, so every frame is recorded while the ones before it have not run yet.
+    // On the way the target changes its size and its format, and some lists are recorded
+    // and thrown away. Every picture has to be the one the renderer makes of the same
+    // drops with a list of its own.
+    namespace BorrowedLists
+    {
+        constexpr int Frames = 420;
+        constexpr int Held = 3;                 // frames the queue is behind
+        constexpr int Ring = Held + 2;
+        constexpr int DiscardedRun = 200;       // the first of the lists in a row that are thrown away
+        constexpr int DiscardedCount = 12;
+        constexpr int Recovered = DiscardedRun + DiscardedCount + 64;
+
+        struct Slot
+        {
+            ID3D12CommandAllocator* pAllocator = nullptr;
+            ID3D12GraphicsCommandList* pList = nullptr;
+            ID3D12Resource* pTarget = nullptr;
+            ID3D12Resource* pReadback = nullptr;
+            ID3D12DescriptorHeap* pHeap = nullptr;
+            D3D12_RESOURCE_DESC desc{};
+            int frame = -1;
+        };
+
+        struct Picture
+        {
+            std::vector<Xrd::Vertex> vertices;
+            UINT64 hash = 0;
+            bool taken = false;
+        };
+
+        D3D12_RESOURCE_DESC TargetDesc(int frame)
+        {
+            D3D12_RESOURCE_DESC desc{};
+            desc.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
+            desc.Width = (frame / 60) % 2 ? 1024 : 1280;
+            desc.Height = (frame / 60) % 2 ? 576 : 720;
+            desc.DepthOrArraySize = 1;
+            desc.MipLevels = 1;
+            desc.Format = frame >= 300 ? DXGI_FORMAT_R10G10B10A2_UNORM : DXGI_FORMAT_R8G8B8A8_UNORM;
+            desc.SampleDesc.Count = 1;
+            desc.Flags = D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET;
+            return desc;
+        }
+
+        void Wait(ID3D12Fence* pFrameFence, UINT64 value)
+        {
+            if (pFrameFence->GetCompletedValue() < value)
+            {
+                pFrameFence->SetEventOnCompletion(value, hFenceEvent);
+                WaitForSingleObject(hFenceEvent, INFINITE);
+            }
+        }
+
+        bool Begin(Slot& slot, int frame)
+        {
+            const D3D12_RESOURCE_DESC desc = TargetDesc(frame);
+
+            if (!slot.pAllocator)
+            {
+                D3D12_DESCRIPTOR_HEAP_DESC heapDesc{ D3D12_DESCRIPTOR_HEAP_TYPE_RTV, 1 };
+                if (FAILED(pDevice->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(&slot.pAllocator))) ||
+                    FAILED(pDevice->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT, slot.pAllocator, nullptr, IID_PPV_ARGS(&slot.pList))) ||
+                    FAILED(pDevice->CreateDescriptorHeap(&heapDesc, IID_PPV_ARGS(&slot.pHeap))))
+                    return false;
+
+                slot.pList->Close();
+            }
+
+            if (slot.desc.Width != desc.Width || slot.desc.Format != desc.Format)
+            {
+                if (slot.pTarget)
+                    slot.pTarget->Release();
+                if (slot.pReadback)
+                    slot.pReadback->Release();
+
+                D3D12_HEAP_PROPERTIES heap{ D3D12_HEAP_TYPE_DEFAULT };
+                D3D12_HEAP_PROPERTIES readbackHeap{ D3D12_HEAP_TYPE_READBACK };
+                UINT64 size = 0;
+                pDevice->GetCopyableFootprints(&desc, 0, 1, 0, nullptr, nullptr, nullptr, &size);
+
+                D3D12_RESOURCE_DESC buffer{};
+                buffer.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
+                buffer.Width = size;
+                buffer.Height = 1;
+                buffer.DepthOrArraySize = 1;
+                buffer.MipLevels = 1;
+                buffer.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
+                buffer.SampleDesc.Count = 1;
+
+                if (FAILED(pDevice->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_RENDER_TARGET, nullptr, IID_PPV_ARGS(&slot.pTarget))) ||
+                    FAILED(pDevice->CreateCommittedResource(&readbackHeap, D3D12_HEAP_FLAG_NONE, &buffer, D3D12_RESOURCE_STATE_COPY_DEST, nullptr, IID_PPV_ARGS(&slot.pReadback))))
+                    return false;
+
+                pDevice->CreateRenderTargetView(slot.pTarget, nullptr, slot.pHeap->GetCPUDescriptorHandleForHeapStart());
+                slot.desc = desc;
+            }
+
+            return SUCCEEDED(slot.pAllocator->Reset()) && SUCCEEDED(slot.pList->Reset(slot.pAllocator, nullptr));
+        }
+
+        // a scene that is different in every frame, so a picture of the wrong one shows
+        void DrawScene(Slot& slot, int frame)
+        {
+            const D3D12_CPU_DESCRIPTOR_HANDLE view = slot.pHeap->GetCPUDescriptorHandleForHeapStart();
+
+            for (int i = 0; i < 64; i++)
+            {
+                const LONG w = (LONG)slot.desc.Width / 8;
+                const LONG h = (LONG)slot.desc.Height / 8;
+                const D3D12_RECT rect{ (i % 8) * w, (i / 8) * h, (i % 8 + 1) * w, (i / 8 + 1) * h };
+                const float color[4] = { ((i * 37 + frame) % 100) / 100.0f, ((i * 53 + frame * 3) % 100) / 100.0f, ((i * 71 + frame * 7) % 100) / 100.0f, 1.0f };
+                slot.pList->ClearRenderTargetView(view, color, 1, &rect);
+            }
+        }
+
+        void CopyPicture(Slot& slot)
+        {
+            D3D12_RESOURCE_BARRIER barrier{};
+            barrier.Transition.pResource = slot.pTarget;
+            barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+            barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_RENDER_TARGET;
+            barrier.Transition.StateAfter = D3D12_RESOURCE_STATE_COPY_SOURCE;
+            slot.pList->ResourceBarrier(1, &barrier);
+
+            D3D12_TEXTURE_COPY_LOCATION source{ slot.pTarget, D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX };
+            D3D12_TEXTURE_COPY_LOCATION destination{ slot.pReadback, D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT };
+            pDevice->GetCopyableFootprints(&slot.desc, 0, 1, 0, &destination.PlacedFootprint, nullptr, nullptr, nullptr);
+            slot.pList->CopyTextureRegion(&destination, 0, 0, 0, &source, nullptr);
+
+            std::swap(barrier.Transition.StateBefore, barrier.Transition.StateAfter);
+            slot.pList->ResourceBarrier(1, &barrier);
+        }
+
+        UINT64 HashPicture(Slot& slot)
+        {
+            D3D12_PLACED_SUBRESOURCE_FOOTPRINT footprint{};
+            pDevice->GetCopyableFootprints(&slot.desc, 0, 1, 0, &footprint, nullptr, nullptr, nullptr);
+
+            UINT64 hash = 14695981039346656037ull;
+            const uint8_t* pData = nullptr;
+            if (FAILED(slot.pReadback->Map(0, nullptr, (void**)&pData)))
+                return 0;
+
+            for (UINT y = 0; y < slot.desc.Height; y++)
+            {
+                const uint32_t* pRow = (const uint32_t*)(pData + (size_t)y * footprint.Footprint.RowPitch);
+                for (UINT x = 0; x < slot.desc.Width; x++)
+                    hash = (hash ^ pRow[x]) * 1099511628211ull;
+            }
+
+            const D3D12_RANGE written{ 0, 0 };
+            slot.pReadback->Unmap(0, &written);
+            return hash;
+        }
+
+        // errors and warnings of the debug layer, what the runtime says about the lifetime
+        // of objects and the state of resources is the point of the run
+        int CountMessages()
+        {
+            if (!pInfoQueue)
+                return 0;
+
+            int count = 0;
+            for (UINT64 i = 0; i < pInfoQueue->GetNumStoredMessages(); i++)
+            {
+                SIZE_T length = 0;
+                pInfoQueue->GetMessage(i, nullptr, &length);
+                std::vector<char> buffer(length);
+                D3D12_MESSAGE* pMessage = (D3D12_MESSAGE*)buffer.data();
+
+                // the colours of the scene are not the ones the targets were made for
+                if (FAILED(pInfoQueue->GetMessage(i, pMessage, &length)) || pMessage->Severity > D3D12_MESSAGE_SEVERITY_WARNING ||
+                    pMessage->ID == D3D12_MESSAGE_ID_CLEARRENDERTARGETVIEW_MISMATCHINGCLEARVALUE)
+                    continue;
+
+                if (count++ < 5)
+                    printf("[d3d12] debug layer: %s\n", pMessage->pDescription);
+            }
+
+            pInfoQueue->ClearStoredMessages();
+            return count;
+        }
+
+        int Run()
+        {
+            ID3D12CommandQueue* pGameQueue = nullptr;
+            ID3D12Fence* pGate = nullptr;
+            ID3D12Fence* pFrameFence = nullptr;
+            D3D12_COMMAND_QUEUE_DESC queueDesc{};
+
+            if (FAILED(pDevice->CreateCommandQueue(&queueDesc, IID_PPV_ARGS(&pGameQueue))) ||
+                FAILED(pDevice->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&pGate))) ||
+                FAILED(pDevice->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&pFrameFence))))
+                return 1;
+
+            if (pInfoQueue)
+                pInfoQueue->SetMessageCountLimit(65536);
+
+            CountMessages();
+
+            Slot slots[Ring];
+            std::vector<Picture> pictures(Frames);
+            deltaTime = 1.0f / 60.0f;
+
+            const auto finish = [&](Slot& slot)
+            {
+                if (slot.frame < 0)
+                    return;
+
+                Wait(pFrameFence, slot.frame + 1);
+
+                if (pictures[slot.frame].taken)
+                    pictures[slot.frame].hash = HashPicture(slot);
+
+                slot.frame = -1;
+            };
+
+            for (int frame = 0; frame < Frames; frame++)
+            {
+                Slot& slot = slots[frame % Ring];
+                finish(slot);
+
+                if (!Begin(slot, frame))
+                {
+                    printf("[d3d12] frame %d can't be recorded, the device says %08X\n", frame, (unsigned)pDevice->GetDeviceRemovedReason());
+                    CountMessages();
+                    return 1;
+                }
+
+                DrawScene(slot, frame);
+
+                Xrd::RenderTarget target{};
+                target.resource = slot.pTarget;
+                target.state = Xrd::TARGET_STATE_RENDER_TARGET;
+                Xrd::SetTarget(&target);
+
+                camera.yaw += 0.01f;
+                ApplyCameraToDrops();
+
+                WaterDrops::ms_vertices.clear();
+                Xrd::SetCommandContext(slot.pList);
+                WaterDrops::Process();
+                WaterDrops::Render();
+                Xrd::SetCommandContext(nullptr);
+
+                CopyPicture(slot);
+                slot.pList->Close();
+
+                const bool discarded = frame % 23 == 7 || (frame >= DiscardedRun && frame < DiscardedRun + DiscardedCount);
+
+                pGameQueue->Wait(pGate, frame + 1);
+                if (!discarded)
+                {
+                    ID3D12CommandList* pLists[] = { slot.pList };
+                    pGameQueue->ExecuteCommandLists(1, pLists);
+                    pictures[frame].vertices = WaterDrops::ms_vertices;
+                    pictures[frame].taken = true;
+                }
+                pGameQueue->Signal(pFrameFence, frame + 1);
+                slot.frame = frame;
+
+                // the queue is let go up to the frame that is this far behind
+                if (frame >= Held)
+                    pGate->Signal(frame - Held + 1);
+            }
+
+            pGate->Signal(Frames);
+            for (auto& slot : slots)
+                finish(slot);
+
+            int messages = CountMessages();
+            int compared = 0, drawn = 0, left = 0, wrong = 0;
+
+            for (int frame = 0; frame < Frames; frame++)
+            {
+                const Picture& picture = pictures[frame];
+                if (!picture.taken)
+                    continue;
+
+                // once with the drops and, if that is not it, once without them
+                UINT64 hashes[2] = {};
+                for (int pass = 0; pass < 2; pass++)
+                {
+                    Slot& slot = slots[0];
+                    if (!Begin(slot, frame))
+                        return 1;
+
+                    const auto submit = [&]
+                    {
+                        slot.pList->Close();
+                        ID3D12CommandList* pLists[] = { slot.pList };
+                        pQueue->ExecuteCommandLists(1, pLists);
+                        pQueue->Signal(pFence, ++fenceValue);
+                        Wait(pFence, fenceValue);
+                        slot.pAllocator->Reset();
+                        slot.pList->Reset(slot.pAllocator, nullptr);
+                    };
+
+                    DrawScene(slot, frame);
+                    submit();
+
+                    if (pass == 0 && !picture.vertices.empty())
+                    {
+                        Xrd::RenderTarget target{};
+                        target.resource = slot.pTarget;
+                        target.state = Xrd::TARGET_STATE_RENDER_TARGET;
+                        Xrd::SetTarget(&target);
+                        Xrd::Render(picture.vertices.data(), (int)picture.vertices.size(), Xrd::PRIMITIVE_TRIANGLES);
+                    }
+
+                    CopyPicture(slot);
+                    submit();
+                    slot.pList->Close();
+                    hashes[pass] = HashPicture(slot);
+
+                    if (hashes[0] == picture.hash)
+                        break;
+                }
+
+                compared++;
+
+                if (hashes[0] == picture.hash)
+                    drawn += !picture.vertices.empty();
+                else if (hashes[1] == picture.hash && frame >= DiscardedRun && frame < Recovered)
+                    left++;
+                else
+                {
+                    if (wrong++ < 8)
+                        printf("[d3d12] frame %d is %s\n", frame, hashes[1] == picture.hash ? "without its drops" : "another picture");
+                }
+            }
+
+            messages += CountMessages();
+            WaterDrops::Shutdown();
+            Xrd::Shutdown();
+            messages += CountMessages();
+
+            printf("[d3d12] borrowed lists: %d pictures, %d with drops, %d left out after thrown away lists, %d wrong, %d messages of the debug layer%s\n",
+                compared, drawn, left, wrong, messages, pInfoQueue ? "" : " (no debug layer)");
+
+            return wrong || messages || drawn < compared / 2 ? XrdTest::Headless::EXIT_FAILED : XrdTest::Headless::EXIT_PASSED;
+        }
+    }
 }
 
 int main()
 {
     // --headless: a run for a build server, see XrdTest::Headless
     XrdTest::Headless::ParseCommandLine("d3d12");
+    borrowedLists = wcsstr(GetCommandLineW(), L"--borrowed-lists") != nullptr;
 
     if (XrdTest::Headless::Active())
         camera.autoYawSpeed = 0.0f;	// the pictures of the check are compared to each other
@@ -530,6 +887,9 @@ int main()
     WaterDrops::fTimeStep = &deltaTime;
     // the games read this from the weather, a test wants a lot of rain
     WaterDrops::ms_rainIntensity = 4.0f;
+
+    if (borrowedLists)
+        return BorrowedLists::Run();
 
     bool active[4] = { true, false, true, false };
     ui.Build(XrdTest::g_uiLabels, 4, active, (float)window.width);
@@ -608,6 +968,18 @@ int main()
 
             rects.push_back({ x, (float)window.height * 0.62f - height, width, height,
                 { 0.10f + 0.35f * (float)((i * 17) % 100) / 100.0f, 0.12f, 0.22f + 0.3f * (float)((i * 29) % 100) / 100.0f, 1.0f } });
+        }
+
+        // --night: the scene is dark, and one lamp is lit in it
+        if (XrdTest::Mock::Night)
+        {
+            for (auto& rect : rects)
+            {
+                rect.color.r *= XrdTest::Mock::FlatNightShade;
+                rect.color.g *= XrdTest::Mock::FlatNightShade;
+                rect.color.b *= XrdTest::Mock::FlatNightShade;
+            }
+            rects.push_back({ window.width * 0.40f, window.height * 0.80f, window.height * 0.04f, window.height * 0.04f, { 1.0f, 0.85f, 0.6f, 1.0f } });
         }
 
         DrawRects(rects.data(), (int)rects.size(), pAllocator, pTarget);

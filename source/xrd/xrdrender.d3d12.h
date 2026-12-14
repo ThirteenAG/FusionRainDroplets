@@ -84,6 +84,20 @@ namespace Xrd
         {
             WaitForGpu();
             ReleaseResources();
+            ReleaseRetired();
+
+            // What a borrowed list may still read is left alone: nobody can tell any
+            // more when the game is through with it. The buffer its numbers are
+            // written to is part of that.
+            if (retired.empty() && !HasOpenRecording(recordingCount) && pMarkerBuffer)
+                pMarkerBuffer->Release();
+
+            pMarkerBuffer = nullptr;
+            pMarkers = nullptr;
+            retired.clear();
+
+            for (auto& recording : recordings)
+                recording = 0;
 
             if (pFence) { pFence->Release(); pFence = nullptr; }
             if (pFenceEvent) { CloseHandle(pFenceEvent); pFenceEvent = nullptr; }
@@ -203,7 +217,7 @@ namespace Xrd
                 return;
 
             if (pTexture->resource)
-                ((ID3D12Resource*)pTexture->resource)->Release();
+                Retire((ID3D12Resource*)pTexture->resource);
 
             delete pTexture;
         }
@@ -236,7 +250,9 @@ namespace Xrd
         // anywhere in the stream of the game, so what is left is to record into the very
         // list of the frame, at the point the draw of the game reaches, see the effect.
         // The list is borrowed, the game owns it, and a null says the effect records and
-        // submits a list of its own, which is what every other call does.
+        // submits a list of its own, which is what every other call does. When the GPU
+        // is done with a borrowed list is read from the number written behind the
+        // drops, see BeginRecording.
         void SetCommandContext(void* pNative) override
         {
             pInjectedCommandList = (ID3D12GraphicsCommandList*)pNative;
@@ -284,9 +300,9 @@ namespace Xrd
             uvScaleY = scaleY;
         }
 
-        void SetSceneComplement(bool enabled) override
+        void SetSceneFrost(float milk) override
         {
-            sceneComplement = enabled;
+            sceneFrost = milk;
         }
 
         void SetSceneSampling(bool enabled) override
@@ -307,6 +323,7 @@ namespace Xrd
             if (!IsActive()) return false;
             auto* target = GetTargetResource();
             if (!target) return false;
+            ReleaseRetired();
             const auto desc = target->GetDesc();
             const bool ready = EnsureDeviceObjects(desc.Format, PRIMITIVE_TRIANGLES) &&
                 EnsureSceneTexture(desc) && EnsureVertexBuffer(maxVertices);
@@ -334,6 +351,8 @@ namespace Xrd
                 return;
             }
 
+            ReleaseRetired();
+
             const D3D12_RESOURCE_DESC targetDesc = pTarget->GetDesc();
             targetSize = { (int32_t)targetDesc.Width, (int32_t)targetDesc.Height };
 
@@ -349,12 +368,17 @@ namespace Xrd
             // the effect is waited on, since the list does not belong to it.
             if (pInjectedCommandList)
             {
-                ID3D12GraphicsCommandList* pOwnList = pCommandList;
-                pCommandList = pInjectedCommandList;
+                if (BeginRecording())
+                {
+                    ID3D12GraphicsCommandList* pOwnList = pCommandList;
+                    pCommandList = pInjectedCommandList;
 
-                RecordCommands(pTarget, targetDesc, pVertices, numVertices, numIndices, primitive);
+                    RecordCommands(pTarget, targetDesc, pVertices, numVertices, numIndices, primitive);
+                    EndRecording();
 
-                pCommandList = pOwnList;
+                    pCommandList = pOwnList;
+                }
+
                 pTarget->Release();
                 return;
             }
@@ -372,6 +396,7 @@ namespace Xrd
                 return;
             }
 
+            slotIndex = frameIndex;
             RecordCommands(pTarget, targetDesc, pVertices, numVertices, numIndices, primitive);
 
             pCommandList->Close();
@@ -389,6 +414,12 @@ namespace Xrd
 
     private:
         static constexpr int FramesInFlight = 2;
+        // The slots of the draws recorded into lists of the game. A frame has two draws
+        // at most, the drops and their streaks, and a game has a few frames in flight.
+        static constexpr int BorrowedSlots = 8;
+        // A list can be recorded and then thrown away, and its number is never written.
+        // No game has this many draws of the effect under way, so one that old is over.
+        static constexpr UINT AbandonedAfter = 64;
         static constexpr int MaxVertices = 64000;
         static constexpr int MaxIndices = (MaxVertices / 4) * 6;
         static constexpr int DescriptorsPerFrame = 4; // constant buffer and three textures
@@ -400,7 +431,7 @@ namespace Xrd
             float projection[16];
             float uvOffset[4];
             float uvScale[4];
-            float sceneComplement[4];
+            float sceneMode[4];
             // Direct3D 12 requires a constant buffer to be a multiple of 256
             // bytes, anything smaller is rejected by the device
             float padding[36];
@@ -413,6 +444,139 @@ namespace Xrd
             ID3D12CommandAllocator* pAllocator = nullptr;
             UINT64 fenceValue = 0;
         };
+
+        // an object of the effect that is not used any more, and the last recording into
+        // a borrowed list that may have used it
+        struct Retired
+        {
+            ID3D12DeviceChild* pObject = nullptr;
+            UINT lastRecording = 0;
+        };
+
+        // The GPU writes the number of a recording into the buffer of its slot once it is
+        // through with the drops, which is the only word there is of a list that the game
+        // submits. Devices that can't write it have their recordings counted instead.
+        bool EnsureMarkerBuffer()
+        {
+            if (pMarkerBuffer)
+                return true;
+
+            D3D12_FEATURE_DATA_D3D12_OPTIONS3 options{};
+            canWriteMarkers = SUCCEEDED(pDevice->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS3, &options, sizeof(options))) &&
+                (options.WriteBufferImmediateSupportFlags & D3D12_COMMAND_LIST_SUPPORT_FLAG_DIRECT);
+
+            D3D12_HEAP_PROPERTIES heapProperties{};
+            heapProperties.Type = D3D12_HEAP_TYPE_READBACK;
+
+            D3D12_RESOURCE_DESC desc{};
+            desc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
+            desc.Width = BorrowedSlots * sizeof(UINT);
+            desc.Height = 1;
+            desc.DepthOrArraySize = 1;
+            desc.MipLevels = 1;
+            desc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
+            desc.SampleDesc.Count = 1;
+
+            if (FAILED(pDevice->CreateCommittedResource(&heapProperties, D3D12_HEAP_FLAG_NONE, &desc,
+                D3D12_RESOURCE_STATE_COPY_DEST, nullptr, __uuidof(ID3D12Resource), (void**)&pMarkerBuffer)))
+                return false;
+
+            if (FAILED(pMarkerBuffer->Map(0, nullptr, (void**)&pMarkers)))
+            {
+                pMarkerBuffer->Release();
+                pMarkerBuffer = nullptr;
+                return false;
+            }
+
+            return true;
+        }
+
+        bool IsRecordingOpen(int slot) const
+        {
+            const UINT recording = recordings[slot];
+
+            if (recording == 0 || pMarkers[slot] == recording)
+                return false;
+
+            return recordingCount - recording < (canWriteMarkers ? AbandonedAfter : (UINT)BorrowedSlots);
+        }
+
+        // whether one of the recordings up to this number may still be read by the GPU
+        bool HasOpenRecording(UINT last) const
+        {
+            for (int i = 0; i < BorrowedSlots; i++)
+            {
+                if (recordings[i] <= last && IsRecordingOpen(i))
+                    return true;
+            }
+
+            return false;
+        }
+
+        // Takes a slot nothing reads any more. With none free the drops are left out of
+        // the frame: the list that holds one may not be submitted yet, and waiting for it
+        // here could wait forever.
+        bool BeginRecording()
+        {
+            if (!EnsureMarkerBuffer())
+                return false;
+
+            recordingCount++;
+
+            for (int i = 0; i < BorrowedSlots; i++)
+            {
+                if (!IsRecordingOpen(i))
+                {
+                    recordings[i] = recordingCount;
+                    slotIndex = FramesInFlight + i;
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        void EndRecording()
+        {
+            ID3D12GraphicsCommandList2* pList = nullptr;
+            if (!canWriteMarkers || FAILED(pCommandList->QueryInterface(__uuidof(ID3D12GraphicsCommandList2), (void**)&pList)))
+            {
+                canWriteMarkers = false;
+                return;
+            }
+
+            const int slot = slotIndex - FramesInFlight;
+
+            D3D12_WRITEBUFFERIMMEDIATE_PARAMETER parameter{};
+            parameter.Dest = pMarkerBuffer->GetGPUVirtualAddress() + slot * sizeof(UINT);
+            parameter.Value = recordings[slot];
+
+            const D3D12_WRITEBUFFERIMMEDIATE_MODE mode = D3D12_WRITEBUFFERIMMEDIATE_MODE_MARKER_OUT;
+            pList->WriteBufferImmediate(1, &parameter, &mode);
+            pList->Release();
+        }
+
+        // Releases an object, or keeps it until the borrowed lists recorded so far are
+        // done with it. The lists of the effect itself are waited for, see WaitForGpu.
+        void Retire(ID3D12DeviceChild* pObject)
+        {
+            if (HasOpenRecording(recordingCount))
+                retired.push_back({ pObject, recordingCount });
+            else
+                pObject->Release();
+        }
+
+        void ReleaseRetired()
+        {
+            std::erase_if(retired, [this](const Retired& entry)
+            {
+                if (HasOpenRecording(entry.lastRecording))
+                    return false;
+
+                entry.pObject->Release();
+                return true;
+            });
+        }
 
         bool CreateCommandObjects()
         {
@@ -1043,8 +1207,8 @@ namespace Xrd
             if (pMipPipelineState || pMipRootSignature)
                 WaitForGpu();
 
-            if (pMipPipelineState) { pMipPipelineState->Release(); pMipPipelineState = nullptr; }
-            if (pMipRootSignature) { pMipRootSignature->Release(); pMipRootSignature = nullptr; }
+            if (pMipPipelineState) { Retire(pMipPipelineState); pMipPipelineState = nullptr; }
+            if (pMipRootSignature) { Retire(pMipRootSignature); pMipRootSignature = nullptr; }
             mipPipelineFormat = DXGI_FORMAT_UNKNOWN;
         }
 
@@ -1052,10 +1216,13 @@ namespace Xrd
         {
             (void)numVertices;
 
-            if (pVertexBufferUpload && pConstantBufferUpload && pDescriptorHeap)
+            const int neededSlots = pInjectedCommandList ? FramesInFlight + BorrowedSlots : FramesInFlight;
+
+            if (pVertexBufferUpload && pConstantBufferUpload && pDescriptorHeap && slotCount >= neededSlots)
                 return true;
 
             ReleaseDeviceObjects();
+            slotCount = neededSlots;
 
             // one upload heap holds the vertices and the constant buffer, which
             // keeps the descriptor handling small. Both are given a slot for every
@@ -1070,7 +1237,7 @@ namespace Xrd
 
             D3D12_RESOURCE_DESC bufferDesc{};
             bufferDesc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
-            bufferDesc.Width = vertexSize * FramesInFlight + constantSize * FramesInFlight;
+            bufferDesc.Width = (vertexSize + constantSize) * slotCount;
             bufferDesc.Height = 1;
             bufferDesc.DepthOrArraySize = 1;
             bufferDesc.MipLevels = 1;
@@ -1125,7 +1292,7 @@ namespace Xrd
             }
 
             D3D12_DESCRIPTOR_HEAP_DESC heapDesc{};
-            heapDesc.NumDescriptors = DescriptorsPerFrame * FramesInFlight;
+            heapDesc.NumDescriptors = DescriptorsPerFrame * slotCount;
             heapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
             heapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
 
@@ -1153,12 +1320,12 @@ namespace Xrd
             D3D12_CPU_DESCRIPTOR_HANDLE cpuHandle = pDescriptorHeap->GetCPUDescriptorHandleForHeapStart();
             D3D12_GPU_DESCRIPTOR_HANDLE gpuHandle = pDescriptorHeap->GetGPUDescriptorHandleForHeapStart();
 
-            const UINT offset = DescriptorsPerFrame * frameIndex;
+            const UINT offset = DescriptorsPerFrame * slotIndex;
             cpuHandle.ptr += (SIZE_T)offset * descriptorSize;
             gpuHandle.ptr += (UINT64)offset * descriptorSize;
 
             D3D12_CONSTANT_BUFFER_VIEW_DESC constantView{};
-            constantView.BufferLocation = pConstantBufferUpload->GetGPUVirtualAddress() + (UINT64)MaxVertices * sizeof(Vertex) * FramesInFlight + (UINT64)frameIndex * sizeof(Constants);
+            constantView.BufferLocation = pConstantBufferUpload->GetGPUVirtualAddress() + (UINT64)MaxVertices * sizeof(Vertex) * slotCount + (UINT64)slotIndex * sizeof(Constants);
             constantView.SizeInBytes = sizeof(Constants);
             pDevice->CreateConstantBufferView(&constantView, cpuHandle);
 
@@ -1285,7 +1452,7 @@ namespace Xrd
             pCommandList->SetDescriptorHeaps(1, pHeaps);
             pCommandList->SetGraphicsRootDescriptorTable(0, currentTableHandle);
 
-            const UINT64 vertexOffset = (UINT64)frameIndex * MaxVertices * sizeof(Vertex);
+            const UINT64 vertexOffset = (UINT64)slotIndex * MaxVertices * sizeof(Vertex);
 
             D3D12_VERTEX_BUFFER_VIEW vertexView{};
             vertexView.BufferLocation = pVertexBufferUpload->GetGPUVirtualAddress() + vertexOffset;
@@ -1315,17 +1482,17 @@ namespace Xrd
             constants.uvOffset[1] = uvOffsetY;
             constants.uvScale[0] = uvScaleX;
             constants.uvScale[1] = uvScaleY;
-            constants.sceneComplement[0] = sceneComplement ? 1.0f : 0.0f;
-            constants.sceneComplement[1] = sceneSampling ? 1.0f : 0.0f;
-            constants.sceneComplement[2] = sceneBlur * 2.0f;
-            constants.sceneComplement[3] = sceneRefraction;
+            constants.sceneMode[0] = sceneFrost;
+            constants.sceneMode[1] = sceneSampling ? 1.0f : 0.0f;
+            constants.sceneMode[2] = sceneBlur * 2.0f;
+            constants.sceneMode[3] = sceneRefraction;
             constants.uvScale[2] = sceneAtlasTiles;
             constants.uvScale[3] = sceneBlur;
 
             if (pMapped)
             {
                 memcpy((uint8_t*)pMapped + vertexOffset, pVertices, (size_t)numVertices * sizeof(Vertex));
-                memcpy((uint8_t*)pMapped + (UINT64)MaxVertices * sizeof(Vertex) * FramesInFlight + (size_t)frameIndex * sizeof(Constants), &constants, sizeof(Constants));
+                memcpy((uint8_t*)pMapped + (UINT64)MaxVertices * sizeof(Vertex) * slotCount + (size_t)slotIndex * sizeof(Constants), &constants, sizeof(Constants));
             }
 
             if (primitive == PRIMITIVE_TRIANGLES)
@@ -1353,12 +1520,12 @@ namespace Xrd
 
             if (pSceneTexture)
             {
-                pSceneTexture->Release();
+                Retire(pSceneTexture);
                 pSceneTexture = nullptr;
             }
 
-            if (pMipSrvHeap) { pMipSrvHeap->Release(); pMipSrvHeap = nullptr; }
-            if (pMipRtvHeap) { pMipRtvHeap->Release(); pMipRtvHeap = nullptr; }
+            if (pMipSrvHeap) { Retire(pMipSrvHeap); pMipSrvHeap = nullptr; }
+            if (pMipRtvHeap) { Retire(pMipRtvHeap); pMipRtvHeap = nullptr; }
 
             sceneFormat = DXGI_FORMAT_UNKNOWN;
             sceneWidth = 0;
@@ -1378,11 +1545,11 @@ namespace Xrd
                 pMapped = nullptr;
             }
 
-            if (pIndexBuffer) { pIndexBuffer->Release(); pIndexBuffer = nullptr; }
-            if (pVertexBufferUpload) { pVertexBufferUpload->Release(); pVertexBufferUpload = nullptr; }
+            if (pIndexBuffer) { Retire(pIndexBuffer); pIndexBuffer = nullptr; }
+            if (pVertexBufferUpload) { Retire(pVertexBufferUpload); pVertexBufferUpload = nullptr; }
             pConstantBufferUpload = nullptr;
-            if (pDescriptorHeap) { pDescriptorHeap->Release(); pDescriptorHeap = nullptr; }
-            if (pRtvHeap) { pRtvHeap->Release(); pRtvHeap = nullptr; }
+            if (pDescriptorHeap) { Retire(pDescriptorHeap); pDescriptorHeap = nullptr; }
+            if (pRtvHeap) { Retire(pRtvHeap); pRtvHeap = nullptr; }
 
             targetViewCount = 0;
         }
@@ -1392,8 +1559,8 @@ namespace Xrd
             if (pPipelineState || pRootSignature)
                 WaitForGpu();
 
-            if (pPipelineState) { pPipelineState->Release(); pPipelineState = nullptr; }
-            if (pRootSignature) { pRootSignature->Release(); pRootSignature = nullptr; }
+            if (pPipelineState) { Retire(pPipelineState); pPipelineState = nullptr; }
+            if (pRootSignature) { Retire(pRootSignature); pRootSignature = nullptr; }
             pipelineFormat = DXGI_FORMAT_UNKNOWN;
             ReleaseMipPipeline();
         }
@@ -1432,6 +1599,20 @@ namespace Xrd
         UINT64 fenceValue = 0;
         Frame frames[FramesInFlight] = {};
         int frameIndex = 0;
+
+        // the draws recorded into borrowed lists: the number of the one in every slot, the
+        // numbers the GPU wrote back, and what is released once they are through
+        UINT recordings[BorrowedSlots] = {};
+        UINT recordingCount = 0;
+        ID3D12Resource* pMarkerBuffer = nullptr;
+        const volatile UINT* pMarkers = nullptr;
+        bool canWriteMarkers = false;
+        std::vector<Retired> retired;
+
+        // the slots of the upload buffer and the descriptor heap, the ones of the lists of
+        // the effect first, and the one that is being drawn with
+        int slotCount = 0;
+        int slotIndex = 0;
 
         ID3D12RootSignature* pRootSignature = nullptr;
         ID3D12PipelineState* pPipelineState = nullptr;
@@ -1475,7 +1656,7 @@ namespace Xrd
         float height = 0.0f;
         float uvOffsetX = 0.0f, uvScaleX = 1.0f;
         float uvOffsetY = 0.0f, uvScaleY = 1.0f;
-        bool sceneComplement = false;
+        float sceneFrost = 0.0f;
         // how blurred the drops are drawn and the shapes along a side of the atlas, see SetSceneBlur
         float sceneBlur = 0.0f;
         float sceneAtlasTiles = 2.0f;

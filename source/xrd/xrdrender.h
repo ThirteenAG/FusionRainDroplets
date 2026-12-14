@@ -113,10 +113,6 @@ namespace Xrd
         // games then scale those coordinates.
         virtual void SetSceneUVScale(float offsetX, float scaleX, float offsetY, float scaleY) = 0;
 
-        // Snow keeps what is behind it bright instead of darkening it, exactly
-        // like the second texture stage of the original code.
-        virtual void SetSceneComplement(bool enabled) = 0;
-
         // The streaks of rain in the world don't look at the frame at all, they
         // only blend their own texture on top of it. Turning the sampling off is
         // the same as clearing the second texture stage.
@@ -133,12 +129,10 @@ namespace Xrd
         // and the size of the mask is what the slope of a drop is measured with.
         virtual void SetSceneBlur(float /*blur*/, float /*atlasTiles*/, float /*refraction*/ = 7.0f, float /*maskSize*/ = 256.0f) {}
 
-        // How milky a flake of snow is, from zero (a drop of clear water) up: the
-        // renderers that cannot blur the frame a flake shows lift it towards white
-        // by this much and let the light around it glow through. Only Direct3D 8
-        // draws its flakes this way, the shaders of Direct3D 9 and above frost them
-        // themselves.
-        virtual void SetSceneFrost(float /*milk*/) {}
+        // The frost of a flake of snow, how much of the light around it its thickest ice
+        // scatters. Zero is a drop of water, and over zero the drops are drawn as the
+        // clear ice of flakes.
+        virtual void SetSceneFrost(float frost) = 0;
 
         // A frame that is presented has been turned over to be the right way up
         // on the screen, and a copy of it that is read out of the window is the
@@ -376,12 +370,6 @@ namespace Xrd
             pBackend->SetSceneUVScale(offsetX, scaleX, offsetY, scaleY);
     }
 
-    inline void SetSceneComplement(bool enabled)
-    {
-        if (pBackend)
-            pBackend->SetSceneComplement(enabled);
-    }
-
     inline void SetPresentSceneFlipY(bool enabled)
     {
         if (pBackend)
@@ -401,11 +389,11 @@ namespace Xrd
             pBackend->SetSceneBlur(blur, atlasTiles, refraction, maskSize);
     }
 
-    // How milky a flake of snow is, see Backend::SetSceneFrost.
-    inline void SetSceneFrost(float milk)
+    // The frost of a flake of snow, see Backend::SetSceneFrost.
+    inline void SetSceneFrost(float frost)
     {
         if (pBackend)
-            pBackend->SetSceneFrost(milk);
+            pBackend->SetSceneFrost(frost);
     }
 
     // Whether the drops are drawn with a shader that gathers the light of the
