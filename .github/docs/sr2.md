@@ -19,7 +19,8 @@ Used Xbox Rain Droplets before? Delete the old `SR2.XboxRainDroplets.asi`: while
 ## Notes
 
 - Works with the Direct3D 9 renderer of the game.
-- The settings are in the `.cfg` the plugin writes next to itself on the first start; changes to it apply while the game runs.
+- Blood, and water and sewage sprayed at the player or the player's car, leave drops on the screen; each of them can be turned off in the settings.
+- Change the settings on [fusionfix.io](https://fusionfix.io) or in FusionFixHub; changes apply while the game runs. They are stored in the `.cfg` next to the plugin.
 
 <details>
   <summary> Contributors (click to expand) </summary>

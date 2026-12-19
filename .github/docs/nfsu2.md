@@ -18,4 +18,5 @@ Used Xbox Rain Droplets before? Delete the old `NFSUnderground2.XboxRainDroplets
 
 ## Notes
 
+- Water splashes onto the screen in a few places of the city (**Splash zones**, on by default).
 - Change the settings on [fusionfix.io](https://fusionfix.io) or in FusionFixHub; changes apply while the game runs. They are stored in the `.cfg` next to the plugin.

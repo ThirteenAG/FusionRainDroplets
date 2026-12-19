@@ -186,6 +186,10 @@ Every game has a release of its own: click its name for the download and the ins
 </thead>
 <tbody>
 <tr>
+<td align="center" valign="middle"><a href="https://github.com/ThirteenAG/FusionRainDroplets/releases/tag/maxpayne">Max Payne</a></td>
+<td align="center" valign="middle"></td>
+</tr>
+<tr>
 <td align="center" valign="middle"><a href="https://github.com/ThirteenAG/FusionRainDroplets/releases/tag/maxpayne2">Max Payne 2: The Fall of Max Payne</a></td>
 <td align="center" valign="middle"><img src="https://img.youtube.com/vi/wodoq5-YPYc/mqdefault.jpg" width="320" alt="Max Payne 2: The Fall of Max Payne"></td>
 </tr>
@@ -251,6 +255,10 @@ Every game has a release of its own: click its name for the download and the ins
 <td align="center" valign="middle"></td>
 </tr>
 <tr>
+<td align="center" valign="middle"><a href="https://github.com/ThirteenAG/FusionRainDroplets/releases/tag/lanoire">L.A. Noire</a></td>
+<td align="center" valign="middle"></td>
+</tr>
+<tr>
 <td align="center" valign="middle"><a href="https://github.com/ThirteenAG/FusionRainDroplets/releases/tag/watchdogs">Watch Dogs</a></td>
 <td align="center" valign="middle"></td>
 </tr>
@@ -291,7 +299,7 @@ Every game has a release of its own: click its name for the download and the ins
 ## Installation
 
 1. Open the release of your game from the list above and download its `.zip`.
-2. Unpack it into the game folder, or into the folder its release notes name (`scripts` for most games, `plugins` for GTA IV and Max Payne 3, the emulator folder for PPSSPP and PCSX2F).
+2. Unpack it into the game folder, or into the folder its release notes name (`scripts` for most games, `plugins` for GTA IV, GTA V, Max Payne 3 and L.A. Noire, `bin\plugins` for Watch Dogs and Watch Dogs 2, `Bin32` or `Bin64` for Far Cry, the emulator folder for PPSSPP and PCSX2F).
 3. The plugin needs the [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader). The game's Fusion Fix already includes it; otherwise install the loader first.
 4. Play the game: the drops appear while it rains.
 

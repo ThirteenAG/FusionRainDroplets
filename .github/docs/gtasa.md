@@ -18,5 +18,5 @@ Used Xbox Rain Droplets before? Delete the old `GTASA.XboxRainDroplets.asi`: whi
 
 ## Notes
 
-- The water and the blood the game spawns as particles leave drops on the camera as well, see `BloodDrops` in the settings.
+- The water and the blood the game spawns as particles leave drops on the camera as well.
 - Change the settings on [fusionfix.io](https://fusionfix.io) or in FusionFixHub; changes apply while the game runs. They are stored in the `.cfg` next to the plugin.

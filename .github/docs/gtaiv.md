@@ -19,4 +19,5 @@ Used Xbox Rain Droplets before? Delete the old `GTAIV.XboxRainDroplets.asi`: whi
 ## Notes
 
 - Works with the Complete Edition, and with the episodes the plugin is installed for (`EFLC.exe`).
+- With the snow of GTA IV's Fusion Fix on, flakes of snow land on the camera instead of raindrops while it snows.
 - Change the settings on [fusionfix.io](https://fusionfix.io), in FusionFixHub, or in the game with GTA IV's Fusion Fix (its menu and the Ctrl+F10 overlay); changes apply while the game runs. They are stored in the `.cfg` next to the plugin.

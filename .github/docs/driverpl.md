@@ -18,4 +18,5 @@ Used Xbox Rain Droplets before? Delete the old `DriverParallelLines.XboxRainDrop
 
 ## Notes
 
+- The game has no rain, so the plugin makes it up: every in-game day it rains for a few random hours (**Rainy hours per day**, 2 by default, 0 turns it off). A new number of hours applies after the game is restarted.
 - Change the settings on [fusionfix.io](https://fusionfix.io) or in FusionFixHub; changes apply while the game runs. They are stored in the `.cfg` next to the plugin.
