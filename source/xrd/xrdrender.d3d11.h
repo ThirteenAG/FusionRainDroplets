@@ -297,7 +297,7 @@ namespace Xrd
             {
                 D3D11_TEXTURE2D_DESC desc{};
                 ((ID3D11Texture2D*)resource)->GetDesc(&desc);
-                ready = EnsureSceneTexture(desc);
+                ready = EnsureSceneTexture(desc, ReadFormat(target, desc.Format));
             }
             if (resource) resource->Release();
             if (target) target->Release();
@@ -337,7 +337,7 @@ namespace Xrd
             ((ID3D11Texture2D*)pResource)->GetDesc(&desc);
             targetSize = { (int32_t)desc.Width, (int32_t)desc.Height };
 
-            if (!EnsureSceneTexture(desc))
+            if (!EnsureSceneTexture(desc, ReadFormat(pTarget, desc.Format)))
             {
                 pResource->Release();
                 pTarget->Release();
@@ -740,18 +740,36 @@ namespace Xrd
             return format;
         }
 
-        bool EnsureSceneTexture(const D3D11_TEXTURE2D_DESC& target)
+        // The frame is read the way the game writes it, through the format of the
+        // view of its target. A typeless resource is written through a view of a
+        // concrete format, which may be an sRGB one: read with any other format of
+        // the family, the drops would be put back through the sRGB view a second
+        // time, and come out pale. A view of no format of its own reads as the
+        // concrete format of the resource, see ConcreteFormat.
+        static DXGI_FORMAT ReadFormat(ID3D11RenderTargetView* pView, DXGI_FORMAT resourceFormat)
         {
-            if (pSceneTexture && sceneFormat == target.Format && sceneWidth == target.Width && sceneHeight == target.Height)
+            if (pView)
+            {
+                D3D11_RENDER_TARGET_VIEW_DESC viewDesc{};
+                pView->GetDesc(&viewDesc);
+
+                if (viewDesc.Format != DXGI_FORMAT_UNKNOWN)
+                    return viewDesc.Format;
+            }
+
+            return ConcreteFormat(resourceFormat);
+        }
+
+        bool EnsureSceneTexture(const D3D11_TEXTURE2D_DESC& target, DXGI_FORMAT viewFormat)
+        {
+            if (pSceneTexture && sceneFormat == target.Format && sceneViewFormat == viewFormat && sceneWidth == target.Width && sceneHeight == target.Height)
                 return true;
 
             ReleaseSceneTexture();
 
             // The copy of the frame is made with the format the resource of the game
             // was created with, a copy is only made between resources of one format,
-            // and it is read with the concrete format of that one, see ConcreteFormat:
-            // the two are not the same thing when the game draws into a typeless buffer.
-            const DXGI_FORMAT viewFormat = ConcreteFormat(target.Format);
+            // and it is read with the format the game writes it with, see ReadFormat.
 
             if (viewFormat == DXGI_FORMAT_UNKNOWN)
                 return false;
@@ -811,6 +829,7 @@ namespace Xrd
             }
 
             sceneFormat = target.Format;
+            sceneViewFormat = viewFormat;
             sceneWidth = target.Width;
             sceneHeight = target.Height;
             return true;
@@ -831,6 +850,7 @@ namespace Xrd
             }
 
             sceneFormat = DXGI_FORMAT_UNKNOWN;
+            sceneViewFormat = DXGI_FORMAT_UNKNOWN;
             sceneWidth = 0;
             sceneHeight = 0;
             sceneMips = false;
@@ -1013,6 +1033,8 @@ namespace Xrd
         ID3D11Texture2D* pSceneTexture = nullptr;
         ID3D11ShaderResourceView* pSceneTextureView = nullptr;
         DXGI_FORMAT sceneFormat = DXGI_FORMAT_UNKNOWN;
+        // the format the copy is read with, see ReadFormat
+        DXGI_FORMAT sceneViewFormat = DXGI_FORMAT_UNKNOWN;
         UINT sceneWidth = 0;
         UINT sceneHeight = 0;
         // whether the copy of the frame carries a mip chain, see EnsureSceneTexture

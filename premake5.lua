@@ -231,6 +231,8 @@ project "MaxPayne2.XboxRainDroplets"
    setpaths("MAX_PAYNE_2_THE_FALL_OF_MAX_PAYNE_DIR", "MaxPayne2.exe", "scripts/")
 project "MaxPayne3.XboxRainDroplets"
    setpaths("MAX_PAYNE_3_DIR", "MaxPayne3.exe", "plugins/")
+project "LANoire.XboxRainDroplets"
+   setpaths("LA_NOIRE_DIR", "LANoire.exe", "plugins/")
 project "SplinterCell.XboxRainDroplets"
    files { "source/xrd/xrdrender.d3d9.cpp" }
    setpaths("SPLINTER_CELL_DIR", "SplinterCell.exe", "scripts/")
@@ -285,6 +287,10 @@ project "Mafia2DE.XboxRainDroplets"
    setpaths("MAFIA_II_DEFINITIVE_EDITION_DIR", "pc/Mafia II Definitive Edition.exe", "pc/scripts/")
 project "Mafia3DE.XboxRainDroplets"
    setpaths("MAFIA_III_DEFINITIVE_EDITION_DIR", "mafia3definitiveedition.exe", "plugins/")
+project "WatchDogs.XboxRainDroplets"
+   setpaths("WATCH_DOGS_DIR", "bin/watch_dogs.exe", "bin/plugins/")
+project "WatchDogs2.XboxRainDroplets"
+   setpaths("WATCH_DOGS_2_DIR", "bin/WatchDogs2.exe", "bin/plugins/")
 -- Far Cry is built for both architectures from the same source: the 64 bit project
 -- gets a folder of its own, so that the project files of the two do not overwrite each
 -- other, and a plugin whose name ends in 64, see WrapperSetup.

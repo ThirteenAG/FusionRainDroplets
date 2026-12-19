@@ -51,6 +51,9 @@
     "settings": [ "SNOW.Size", "SNOW.Amount" ],
     "defaults": { "MAIN.MoveStep": 1.0, "MAIN.MinSize": 9, "SNOW.Size": 0.3 }
   },
+  "LANoire.XboxRainDroplets": {
+    "games": [ { "name": "L.A. Noire", "exe": [ "LANoire.exe" ] } ]
+  },
   "SplinterCell.XboxRainDroplets": {
     "games": [ { "name": "Splinter Cell", "exe": [ "System/SplinterCell.exe" ] } ],
     "defaults": { "MAIN.SpeedAdjuster": 0.05 }
@@ -124,6 +127,12 @@
   },
   "Mafia3DE.XboxRainDroplets": {
     "games": [ { "name": "Mafia III: Definitive Edition", "exe": [ "mafia3definitiveedition.exe" ] } ]
+  },
+  "WatchDogs.XboxRainDroplets": {
+    "games": [ { "name": "Watch Dogs", "exe": [ "bin/watch_dogs.exe" ] } ]
+  },
+  "WatchDogs2.XboxRainDroplets": {
+    "games": [ { "name": "Watch Dogs 2", "exe": [ "bin/WatchDogs2.exe" ] } ]
   },
   "Mafia2DE.XboxRainDroplets": {
     "games": [ { "name": "Mafia II: Definitive Edition", "exe": [ "pc/Mafia II Definitive Edition.exe" ] } ],

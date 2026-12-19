@@ -251,6 +251,14 @@ Every game has a release of its own: click its name for the download and the ins
 <td align="center" valign="middle"></td>
 </tr>
 <tr>
+<td align="center" valign="middle"><a href="https://github.com/ThirteenAG/FusionRainDroplets/releases/tag/watchdogs">Watch Dogs</a></td>
+<td align="center" valign="middle"></td>
+</tr>
+<tr>
+<td align="center" valign="middle"><a href="https://github.com/ThirteenAG/FusionRainDroplets/releases/tag/watchdogs2">Watch Dogs 2</a></td>
+<td align="center" valign="middle"></td>
+</tr>
+<tr>
 <td align="center" valign="middle"><a href="https://github.com/ThirteenAG/FusionRainDroplets/releases/tag/farcry">Far Cry</a></td>
 <td align="center" valign="middle"></td>
 </tr>

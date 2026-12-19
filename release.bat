@@ -29,6 +29,7 @@ Manhunt.FusionRainDroplets
 MaxPayne.FusionRainDroplets
 MaxPayne2.FusionRainDroplets
 MaxPayne3.FusionRainDroplets
+LANoire.FusionRainDroplets
 Driv3r.FusionRainDroplets
 DriverParallelLines.FusionRainDroplets
 SplinterCell.FusionRainDroplets
@@ -48,6 +49,8 @@ SR2.FusionRainDroplets
 MafiaDE.FusionRainDroplets
 Mafia2DE.FusionRainDroplets
 Mafia3DE.FusionRainDroplets
+WatchDogs.FusionRainDroplets
+WatchDogs2.FusionRainDroplets
 ) do (
     7za a -tzip ".\bin\%%x.zip" ".\bin\%%x.asi"
 )
