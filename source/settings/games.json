@@ -1,5 +1,5 @@
 {
-  "comment": "What each plugin's description has beyond XboxRainDroplets.json: its games, the optional settings it reads, the shared ones it leaves out and its own defaults. tools/BuildSettings.ps1 merges them into build/settings/<project>.json, which the plugin embeds.",
+  "comment": "What each plugin's description has beyond XboxRainDroplets.json: its games, whether it is built for both architectures, the optional settings it reads, the shared ones it leaves out and its own defaults. tools/BuildSettings.ps1 merges them into build/settings/<project>.json, which the plugin embeds.",
   "Driv3r.XboxRainDroplets": {
     "games": [ { "name": "Driv3r", "exe": [ "driv3r.exe" ] } ]
   },
@@ -140,6 +140,7 @@
   },
   "FarCry.XboxRainDroplets": {
     "games": [ { "name": "Far Cry", "exe": [ "Bin32/FarCry.exe", "Bin64/FarCry.exe" ] } ],
+    "bothArchitectures": true,
     "settings": [ "MAIN.LevelRainChance" ]
   },
   "PPSSPP.XboxRainDroplets": {

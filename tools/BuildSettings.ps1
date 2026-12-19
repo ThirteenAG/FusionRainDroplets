@@ -25,8 +25,14 @@ $games = ReadJson (Join-Path $settingsRoot 'games.json')
 $game = $games.$Project
 if ($null -eq $game) { throw "source/settings/games.json has no entry for $Project" }
 
-# The id is the plugin's file name, whatever the project is called
-$description.plugin | Add-Member -NotePropertyName id -NotePropertyValue $Project.Replace('XboxRainDroplets', 'FusionRainDroplets') -Force
+# The id is the plugin's file name, whatever the project is called. A plugin built for both
+# architectures (Far Cry: FarCry.FusionRainDroplets in Bin32, FarCry.FusionRainDroplets64 in Bin64)
+# has none written: each build's id is its own file name, which its .cfg is named after as well, and
+# the two descriptions are the same byte for byte, so FusionFixHub and the website show them as one
+# plugin whose settings go into both files
+if (!$game.bothArchitectures) {
+    $description.plugin | Add-Member -NotePropertyName id -NotePropertyValue $Project.Replace('XboxRainDroplets', 'FusionRainDroplets') -Force
+}
 
 # The games: none for the wrapper, which works with any game
 if ($game.games) {
