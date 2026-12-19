@@ -19,4 +19,4 @@ Used Xbox Rain Droplets before? Delete the old `MaxPayne3.XboxRainDroplets.asi`:
 ## Notes
 
 - Only a camera under the open sky gets wet: nothing lands on it indoors, under roofs and overhangs, inside vehicles, in the menus or during cutscenes, which also wipe the camera clean. In the pause menu the drops stay as they are.
-- Change the settings on [fusionfix.io](https://fusionfix.io), in FusionFixHub, or in the game with Max Payne 3's Fusion Fix (its menu and the Ctrl+F10 overlay); changes apply while the game runs. They are stored in the `.cfg` next to the plugin.
+- Change the settings on [fusionfix.io](https://fusionfix.io), in FusionFixHub, or in the game with Max Payne 3's Fusion Fix (its menu); changes apply while the game runs. They are stored in the `.cfg` next to the plugin.
