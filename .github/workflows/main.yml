@@ -155,6 +155,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag: gta3
+          title: "GTA III"
           bodyFile: .github/docs/gta3.md
           artifacts: bin/GTA3.FusionRainDroplets.zip
       - name: GTAVC.FusionRainDroplets
@@ -163,6 +164,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag: gtavc
+          title: "GTA Vice City"
           bodyFile: .github/docs/gtavc.md
           artifacts: bin/GTAVC.FusionRainDroplets.zip
       - name: GTASA.FusionRainDroplets
@@ -171,6 +173,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag: gtasa
+          title: "GTA San Andreas"
           bodyFile: .github/docs/gtasa.md
           artifacts: bin/GTASA.FusionRainDroplets.zip
       - name: GTAIV.FusionRainDroplets
@@ -179,6 +182,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag: gtaiv
+          title: "GTA IV"
           bodyFile: .github/docs/gtaiv.md
           artifacts: bin/GTAIV.FusionRainDroplets.zip
       - name: GTA3DE.FusionRainDroplets
@@ -187,6 +191,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag: gta3de
+          title: "GTA III The Definitive Edition"
           bodyFile: .github/docs/gta3de.md
           artifacts: bin/GTA3DE.FusionRainDroplets.zip
       - name: GTAVCDE.FusionRainDroplets
@@ -195,6 +200,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag: gtavcde
+          title: "GTA Vice City The Definitive Edition"
           bodyFile: .github/docs/gtavcde.md
           artifacts: bin/GTAVCDE.FusionRainDroplets.zip
       - name: GTASADE.FusionRainDroplets
@@ -203,6 +209,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag: gtasade
+          title: "GTA San Andreas The Definitive Edition"
           bodyFile: .github/docs/gtasade.md
           artifacts: bin/GTASADE.FusionRainDroplets.zip
       - name: MafiaDE.FusionRainDroplets
@@ -211,6 +218,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag: mafiade
+          title: "Mafia Definitive Edition"
           bodyFile: .github/docs/mafiade.md
           artifacts: bin/MafiaDE.FusionRainDroplets.zip
       - name: Mafia2DE.FusionRainDroplets
@@ -219,6 +227,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag: mafia2de
+          title: "Mafia II Definitive Edition"
           bodyFile: .github/docs/mafia2de.md
           artifacts: bin/Mafia2DE.FusionRainDroplets.zip
       - name: Mafia3DE.FusionRainDroplets
@@ -227,6 +236,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag: mafia3de
+          title: "Mafia III Definitive Edition"
           bodyFile: .github/docs/mafia3de.md
           artifacts: bin/Mafia3DE.FusionRainDroplets.zip
       - name: WatchDogs.FusionRainDroplets
@@ -235,6 +245,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag: watchdogs
+          title: "Watch Dogs"
           bodyFile: .github/docs/watchdogs.md
           artifacts: bin/WatchDogs.FusionRainDroplets.zip
       - name: WatchDogs2.FusionRainDroplets
@@ -243,6 +254,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag: watchdogs2
+          title: "Watch Dogs 2"
           bodyFile: .github/docs/watchdogs2.md
           artifacts: bin/WatchDogs2.FusionRainDroplets.zip
       - name: FarCry.FusionRainDroplets
@@ -251,6 +263,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag: farcry
+          title: "Far Cry"
           bodyFile: .github/docs/farcry.md
           artifacts: bin/FarCry.FusionRainDroplets.zip, bin/FarCry.FusionRainDroplets64.zip
       - name: PPSSPP.FusionRainDroplets
@@ -259,6 +272,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag: ppsspp
+          title: "PPSSPP (GTA LCS / GTA VCS / Splinter Cell Essentials)"
           bodyFile: .github/docs/ppsspp.md
           artifacts: bin/PPSSPP.FusionRainDroplets.zip, bin/PPSSPP.FusionRainDroplets64.zip
       - name: PCSX2F.FusionRainDroplets
@@ -267,6 +281,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag: pcsx2f
+          title: "PCSX2F (GTA LCS / GTA VCS/ True Crime New York City)"
           bodyFile: .github/docs/pcsx2f.md
           artifacts: bin/PCSX2F.FusionRainDroplets64.zip
       - name: SplinterCell.FusionRainDroplets
@@ -275,6 +290,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag: sc
+          title: "Splinter Cell"
           bodyFile: .github/docs/sc.md
           artifacts: bin/SplinterCell.FusionRainDroplets.zip
       - name: SplinterCellPandoraTomorrow.FusionRainDroplets
@@ -283,6 +299,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag: scpt
+          title: "Splinter Cell Pandora Tomorrow"
           bodyFile: .github/docs/scpt.md
           artifacts: bin/SplinterCellPandoraTomorrow.FusionRainDroplets.zip
       - name: SplinterCellChaosTheory.FusionRainDroplets
@@ -291,6 +308,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag: scct
+          title: "Splinter Cell Chaos Theory"
           bodyFile: .github/docs/scct.md
           artifacts: bin/SplinterCellChaosTheory.FusionRainDroplets.zip
       - name: SplinterCellDoubleAgent.FusionRainDroplets
@@ -299,6 +317,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag: scda
+          title: "Splinter Cell Double Agent"
           bodyFile: .github/docs/scda.md
           artifacts: bin/SplinterCellDoubleAgent.FusionRainDroplets.zip
       - name: SplinterCellBlacklist.FusionRainDroplets
@@ -307,6 +326,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag: scb
+          title: "Splinter Cell Blacklist"
           bodyFile: .github/docs/scb.md
           artifacts: bin/SplinterCellBlacklist.FusionRainDroplets.zip
       - name: NFSUnderground.FusionRainDroplets
@@ -323,6 +343,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag: nfsu2
+          title: "NFS Underground 2"
           bodyFile: .github/docs/nfsu2.md
           artifacts: bin/NFSUnderground2.FusionRainDroplets.zip
       - name: NFSMostWanted.FusionRainDroplets
@@ -331,6 +352,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag: nfsmw
+          title: "NFS Most Wanted"
           bodyFile: .github/docs/nfsmw.md
           artifacts: bin/NFSMostWanted.FusionRainDroplets.zip
       - name: NFSCarbon.FusionRainDroplets
@@ -339,6 +361,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag: nfsc
+          title: "NFS Carbon"
           bodyFile: .github/docs/nfsc.md
           artifacts: bin/NFSCarbon.FusionRainDroplets.zip
       - name: MaxPayne.FusionRainDroplets
@@ -347,6 +370,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag: maxpayne
+          title: "Max Payne"
           bodyFile: .github/docs/maxpayne.md
           artifacts: bin/MaxPayne.FusionRainDroplets.zip
       - name: MaxPayne2.FusionRainDroplets
@@ -355,6 +379,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag: maxpayne2
+          title: "Max Payne 2: The Fall of Max Payne [BETA]"
           bodyFile: .github/docs/maxpayne2.md
           artifacts: bin/MaxPayne2.FusionRainDroplets.zip
       - name: MaxPayne3.FusionRainDroplets
@@ -363,6 +388,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag: maxpayne3
+          title: "Max Payne 3"
           bodyFile: .github/docs/maxpayne3.md
           artifacts: bin/MaxPayne3.FusionRainDroplets.zip
       - name: LANoire.FusionRainDroplets
@@ -371,6 +397,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag: lanoire
+          title: "L.A. Noire"
           bodyFile: .github/docs/lanoire.md
           artifacts: bin/LANoire.FusionRainDroplets.zip
       - name: Mafia.FusionRainDroplets
@@ -379,6 +406,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag: mafia
+          title: "Mafia"
           bodyFile: .github/docs/mafia.md
           artifacts: bin/Mafia.FusionRainDroplets.zip
       - name: Manhunt.FusionRainDroplets
@@ -387,6 +415,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag: manhunt
+          title: "Manhunt"
           bodyFile: .github/docs/manhunt.md
           artifacts: bin/Manhunt.FusionRainDroplets.zip
       - name: Scarface.FusionRainDroplets
@@ -395,6 +424,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag: scarface
+          title: "Scarface: The World Is Yours"
           bodyFile: .github/docs/scarface.md
           artifacts: bin/Scarface.FusionRainDroplets.zip
       - name: Driv3r.FusionRainDroplets
@@ -403,6 +433,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag: driv3r
+          title: "Driv3r"
           bodyFile: .github/docs/driv3r.md
           artifacts: bin/Driv3r.FusionRainDroplets.zip
       - name: DriverParallelLines.FusionRainDroplets
@@ -411,6 +442,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag: driverpl
+          title: "Driver: Parallel Lines"
           bodyFile: .github/docs/driverpl.md
           artifacts: bin/DriverParallelLines.FusionRainDroplets.zip
       - name: TrueCrimeNewYorkCity.FusionRainDroplets
@@ -419,6 +451,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag: tcnyc
+          title: "True Crime New York City"
           bodyFile: .github/docs/tcnyc.md
           artifacts: bin/TrueCrimeNewYorkCity.FusionRainDroplets.zip
       - name: TrueCrimeStreetsofLA.FusionRainDroplets
@@ -427,6 +460,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag: truecrimesola
+          title: "True Crime Streets of LA"
           bodyFile: .github/docs/truecrimesola.md
           artifacts: bin/TrueCrimeStreetsofLA.FusionRainDroplets.zip
       - name: KingKongGamersEdition.FusionRainDroplets
@@ -435,6 +469,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag: kingkong
+          title: "King Kong Gamers Edition"
           bodyFile: .github/docs/kingkong.md
           artifacts: bin/KingKongGamersEdition.FusionRainDroplets.zip
       - name: SR2.FusionRainDroplets
@@ -443,6 +478,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag: sr2
+          title: "Saints Row 2"
           bodyFile: .github/docs/sr2.md
           artifacts: bin/SR2.FusionRainDroplets.zip
       - name: GTAV.FusionRainDroplets
@@ -451,6 +487,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag: gtav
+          title: "GTA V Legacy"
           bodyFile: .github/docs/gtav.md
           artifacts: bin/GTAV.FusionRainDroplets.zip
       - name: GTAVEnhanced.FusionRainDroplets
@@ -459,6 +496,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag: gtavenhanced
+          title: "GTA V Enhanced"
           bodyFile: .github/docs/gtavenhanced.md
           artifacts: bin/GTAVEnhanced.FusionRainDroplets.zip
 

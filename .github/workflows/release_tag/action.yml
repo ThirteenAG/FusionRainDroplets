@@ -14,10 +14,26 @@ inputs:
   bodyFile:
     description: "Path of the markdown file that holds the release description, .github/docs/<tag>.md"
     required: false
+  title:
+    description: "The release's name when it doesn't exist yet and is made here: Xbox Rain Droplets for <title>"
+    required: false
 
 runs:
   using: "composite"
   steps:
+    - name: Create the release if it doesn't exist
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        TAG: ${{ inputs.tag }}
+        TITLE: ${{ inputs.title }}
+        BODY_FILE: ${{ inputs.bodyFile }}
+      run: |
+        if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+          notes=(--notes "")
+          [ -n "$BODY_FILE" ] && notes=(--notes-file "$BODY_FILE")
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Xbox Rain Droplets for ${TITLE:-$TAG}" "${notes[@]}"
+        fi
     - name: Get release info
       id: release_info
       uses: cardinalby/git-get-release-action@1.2.4
