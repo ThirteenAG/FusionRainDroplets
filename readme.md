@@ -267,6 +267,10 @@ Every game has a release of its own: click its name for the download and the ins
 <td align="center" valign="middle"></td>
 </tr>
 <tr>
+<td align="center" valign="middle"><a href="https://github.com/ThirteenAG/FusionRainDroplets/releases/tag/watchdogslegion">Watch Dogs: Legion</a></td>
+<td align="center" valign="middle"></td>
+</tr>
+<tr>
 <td align="center" valign="middle"><a href="https://github.com/ThirteenAG/FusionRainDroplets/releases/tag/farcry">Far Cry</a></td>
 <td align="center" valign="middle"></td>
 </tr>
@@ -299,7 +303,7 @@ Every game has a release of its own: click its name for the download and the ins
 ## Installation
 
 1. Open the release of your game from the list above and download its `.zip`.
-2. Unpack it into the game folder, or into the folder its release notes name (`scripts` for most games, `plugins` for GTA IV, GTA V, Max Payne 3 and L.A. Noire, `bin\plugins` for Watch Dogs and Watch Dogs 2, `Bin32` or `Bin64` for Far Cry, the emulator folder for PPSSPP and PCSX2F).
+2. Unpack it into the game folder, or into the folder its release notes name (`scripts` for most games, `plugins` for GTA IV, GTA V, Max Payne 3 and L.A. Noire, `bin\plugins` for Watch Dogs, Watch Dogs 2 and Watch Dogs: Legion, `Bin32` or `Bin64` for Far Cry, the emulator folder for PPSSPP and PCSX2F).
 3. The plugin needs the [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader). The game's Fusion Fix already includes it; otherwise install the loader first.
 4. Play the game: the drops appear while it rains.
 

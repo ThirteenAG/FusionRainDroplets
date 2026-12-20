@@ -291,6 +291,8 @@ project "WatchDogs.XboxRainDroplets"
    setpaths("WATCH_DOGS_DIR", "bin/watch_dogs.exe", "bin/plugins/")
 project "WatchDogs2.XboxRainDroplets"
    setpaths("WATCH_DOGS_2_DIR", "bin/WatchDogs2.exe", "bin/plugins/")
+project "WatchDogsLegion.XboxRainDroplets"
+   setpaths("WATCH_DOGS_LEGION_DIR", "bin/WatchDogsLegion.exe", "bin/plugins/")
 -- Far Cry is built for both architectures from the same source: the 64 bit project
 -- gets a folder of its own, so that the project files of the two do not overwrite each
 -- other, and a plugin whose name ends in 64, see WrapperSetup.

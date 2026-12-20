@@ -134,6 +134,9 @@
   "WatchDogs2.XboxRainDroplets": {
     "games": [ { "name": "Watch Dogs 2", "exe": [ "bin/WatchDogs2.exe" ] } ]
   },
+  "WatchDogsLegion.XboxRainDroplets": {
+    "games": [ { "name": "Watch Dogs: Legion", "exe": [ "bin/WatchDogsLegion.exe" ] } ]
+  },
   "Mafia2DE.XboxRainDroplets": {
     "games": [ { "name": "Mafia II: Definitive Edition", "exe": [ "pc/Mafia II Definitive Edition.exe" ] } ],
     "settings": [ "SNOW.Size", "SNOW.Amount" ]

@@ -867,7 +867,7 @@ namespace Xrd
             pipelineDesc.InputLayout = { layout, ARRAYSIZE(layout) };
             pipelineDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
             pipelineDesc.NumRenderTargets = 1;
-            pipelineDesc.RTVFormats[0] = targetFormat;
+            pipelineDesc.RTVFormats[0] = ConcreteFormat(targetFormat);
             pipelineDesc.SampleDesc.Count = 1;
             pipelineDesc.SampleDesc.Quality = 0;
 
@@ -1337,7 +1337,7 @@ namespace Xrd
             srvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
             srvDesc.Texture2D.MipLevels = sceneMips ? (UINT)-1 : 1;
 
-            srvDesc.Format = sceneFormat;
+            srvDesc.Format = ConcreteFormat(sceneFormat);
             pDevice->CreateShaderResourceView(pSceneTexture, &srvDesc, srvHandle);
 
             srvHandle.ptr += descriptorSize;
@@ -1362,7 +1362,7 @@ namespace Xrd
 
             D3D12_RENDER_TARGET_VIEW_DESC desc{};
             desc.ViewDimension = D3D12_RTV_DIMENSION_TEXTURE2D;
-            desc.Format = sceneFormat;
+            desc.Format = ConcreteFormat(sceneFormat);
 
             pDevice->CreateRenderTargetView(pResource, &desc, handle);
 
