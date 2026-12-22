@@ -210,14 +210,19 @@ void Init()
         }
     }; injector::MakeInline<EndSceneHook>(pattern.get_first(0), pattern.get_first(6));
 
-    pattern = hook::pattern("8B 90 ? ? ? ? 8B 45 F4");
+    // Every view is drawn layer by layer: the world, its particles and the glow come first, the 2D layers with the
+    // tutorial and mission text last. The drops go in between, in the view of the world. The views after it draw the
+    // radar and the gauges.
+    static auto currentView = *hook::get_pattern<uint32_t*>("A3 ? ? ? ? 8B 8F 00 00 18 00", 1);
+    pattern = hook::pattern("8B 8E ? ? ? ? 57 8D 45 E8 50 E8");
     struct RenderHook
     {
         void operator()(injector::reg_pack& regs)
         {
-            regs.edx = *(uint32_t*)(regs.eax + 0x49C);
+            regs.ecx = *(uint32_t*)(regs.esi + 0x108);
 
-            if (!pDevice || *(uint32_t*)(regs.ebp - 4) != 3)
+            constexpr uint32_t WorldView = 4;
+            if (!pDevice || *currentView != WorldView)
                 return;
 
             auto right = *(RwV3d*)(pCamMatrix + 0x00);
