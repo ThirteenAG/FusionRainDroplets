@@ -144,11 +144,12 @@ void Init()
 {
     WaterDrops::ReadSettings();
 
-    // After the world, its particles and the rain are drawn, before the HUD
+    // The world, its particles and the rain are drawn at this point. The 2D pass that starts here draws the HUD, so the
+    // drops go first: they stay under the HUD and don't pick up its colours.
     auto pattern = hook::pattern("56 53 68 ? ? ? ? 6A 04 B9 ? ? ? ? E8 ? ? ? ? 53 B9");
     View = *pattern.get_first<uint8_t*>(3);
     World = *pattern.get_first<uint8_t*>(10);
-    auto render = pattern.get_first(19);
+    auto render = pattern.get_first();
 
     // The amount of rain, 0 to 1: missions set it, the world draws the rain with it
     RainAmount = *hook::pattern("B9 ? ? ? ? E8 ? ? ? ? 8B 0D ? ? ? ? B8 71 6E B0 36").get_first<float*>(1);
@@ -196,12 +197,13 @@ void Init()
         WaterDrops::Render();
     });
 
-    // The game releases its device and makes a new one on a resolution change: everything made on the old one goes
-    // first
+    // The game destroys its device and makes a new one on a resolution change: everything made on the old one goes
+    // first, the Direct3D 9 device behind it included
     static auto ReleaseHook = safetyhook::create_mid(hook::pattern("56 8B 35 ? ? ? ? 85 F6 74 ? EB ? ? ? ? F6 46 04 02 74 ? 8B 06 8B CE FF 50 0C").get_first(),
         [](SafetyHookContext&)
     {
         WaterDrops::Reset();
+        Xrd::Shutdown();
     });
 
     // The update of the hydrant water jets
