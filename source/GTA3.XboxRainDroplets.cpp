@@ -3,7 +3,7 @@
 #include "xrd/xrd.h"
 
 // ---------------------------------------------------------------------------
-// GTA III 1.0. What the drops answer to is the original effect, see the Neo
+// GTA III. What the drops answer to is the original effect, see the Neo
 // water drops of skygfx: the same functions of the game are hooked and the
 // same particle types are turned into drops. How the drops are drawn is not in
 // this file, that is the renderer in source/xrd, which WaterDrops drives.
@@ -55,29 +55,29 @@ constexpr auto SPLASH_DURATION = 14;
 constexpr auto SPLASH_DISTANCE = 20.0f;
 
 // ---------------------------------------------------------------------------
-// The game, the addresses are the ones of GTA III 1.0
+// The game, what is found in its code when the plugin starts, see FindGame
 // ---------------------------------------------------------------------------
 
-float& CTimer__ms_fTimeStep = *(float*)0x8E2CB4;	// CTimer::ms_fTimeStep
+GameRef<float> CTimer__ms_fTimeStep;	// CTimer::ms_fTimeStep
 // The game counts a frame in frames of 50 Hz, the effect wants seconds per
 // frame, which is what this holds, see where it is set.
 static float timeStepSeconds = 0.0f;
-float& CWeather__Rain = *(float*)0x8E2BFC;		// CWeather::Rain
-bool& CCutsceneMgr__ms_running = *(bool*)0x95CCF5;	// CCutsceneMgr::ms_running
-uint8_t* TheCamera = (uint8_t*)0x6FACF8;		// TheCamera
-uint8_t* Scene = (uint8_t*)0x726768;			// Scene, its camera is the second member
-void** ppRwD3DDevice = (void**)0x662EF0;		// RwD3DDevice
+GameRef<float> CWeather__Rain;			// CWeather::Rain
+GameRef<bool> CCutsceneMgr__ms_running;	// CCutsceneMgr::ms_running
+uint8_t* TheCamera = nullptr;			// TheCamera
+uint8_t* Scene = nullptr;				// Scene, its camera is the second member
+void** ppRwD3DDevice = nullptr;			// RwD3DDevice
 
-static auto CCullZones__CamNoRain = (bool(__cdecl*)())0x525CE0;
-static auto CCullZones__PlayerNoRain = (bool(__cdecl*)())0x525D00;
-static auto FindPlayerVehicle = (bool(__cdecl*)())0x4A10C0;
+static bool(__cdecl* CCullZones__CamNoRain)() = nullptr;
+static bool(__cdecl* CCullZones__PlayerNoRain)() = nullptr;
+static bool(__cdecl* FindPlayerVehicle)() = nullptr;
 
 struct CPad;
 
-static auto CPad__GetPad = (CPad * (__cdecl*)(int))0x492F60;
-static bool CPad__GetLookBehindForCar(CPad* pad) { return ((bool(__thiscall*)(CPad*))0x4932F0)(pad); }
-static bool CPad__GetLookLeft(CPad* pad) { return ((bool(__thiscall*)(CPad*))0x493290)(pad); }
-static bool CPad__GetLookRight(CPad* pad) { return ((bool(__thiscall*)(CPad*))0x4932C0)(pad); }
+static CPad*(__cdecl* CPad__GetPad)(int) = nullptr;
+static bool(__thiscall* CPad__GetLookBehindForCar)(CPad*) = nullptr;
+static bool(__thiscall* CPad__GetLookLeft)(CPad*) = nullptr;
+static bool(__thiscall* CPad__GetLookRight)(CPad*) = nullptr;
 
 // CParticleObject::ms_aAudioHydrants, the eight hydrants of the map spray as well
 struct AudioHydrant
@@ -85,7 +85,7 @@ struct AudioHydrant
     int entity;
     void* particleObject;
 };
-static AudioHydrant* audioHydrants = (AudioHydrant*)0x62DAAC;
+static AudioHydrant* audioHydrants = nullptr;
 
 // CParticleObject is a CPlaceable_III, its matrix sits behind the vtable of the
 // object and the position of that matrix is the position of the object
@@ -345,25 +345,65 @@ static void __declspec(naked) SplashHook()
     }
 }
 
+static void FindGame()
+{
+    CTimer__ms_fTimeStep.SetAddress(*hook::get_pattern<float*>("D8 0D ? ? ? ? D8 E9 DD D1", 2));
+    CWeather__Rain.SetAddress(*hook::get_pattern<float*>("74 72 D9 05 ? ? ? ? D8 DA", 4));
+    CCutsceneMgr__ms_running.SetAddress(*hook::get_pattern<bool*>("59 75 43 80 3D ? ? ? ? 00", 5));
+    TheCamera = *hook::get_pattern<uint8_t*>("83 C4 0C B9 ? ? ? ? 53 E8", 4);
+    Scene = *hook::get_pattern<uint8_t*>("85 C0 59 A3 ? ? ? ? 75 1C", 4);
+    ppRwD3DDevice = *hook::get_pattern<void**>("5F 5E 5B C3 A1 ? ? ? ? 53", 5);
+    audioHydrants = *hook::get_pattern<AudioHydrant*>("83 3C ED ? ? ? ? FB 75 3E", 3);
+
+    CCullZones__CamNoRain = (decltype(CCullZones__CamNoRain))hook::get_pattern("30 C0 C3 00 00 00 00 00 00 00 00 00 00 00 00 00 A1 ? ? ? ? C3", -0x30);
+    CCullZones__PlayerNoRain = (decltype(CCullZones__PlayerNoRain))hook::get_pattern("00 00 68 00 02 00 00", -0x2E);
+    FindPlayerVehicle = (decltype(FindPlayerVehicle))hook::get_pattern("8B 81 10 03 00 00 C3", -0x1E);
+    CPad__GetPad = (decltype(CPad__GetPad))hook::get_pattern("C3 80 B9 DF 00 00 00 00", -0xF);
+    CPad__GetLookBehindForCar = (decltype(CPad__GetLookBehindForCar))hook::get_pattern("66 83 79 0E 00 74 09", -0x12);
+    CPad__GetLookLeft = (decltype(CPad__GetLookLeft))hook::get_pattern("31 D2 66 83 79 0E 00", -0x19);
+    CPad__GetLookRight = (decltype(CPad__GetLookRight))hook::get_pattern("31 D2 66 83 79 0A 00", -0x19);
+}
+
+// makes the calls at these places, counted from where the pattern is, go to the
+// hook, and returns what the first of them called before
+template<typename Function>
+static Function* HookCalls(std::string_view pattern, std::initializer_list<ptrdiff_t> offsets, Function* hook)
+{
+    auto code = hook::get_pattern<uint8_t>(pattern);
+    void* original = injector::GetBranchDestination(code + *offsets.begin()).get<void>();
+    for (auto offset : offsets)
+        injector::MakeCALL(code + offset, hook, true);
+    return (Function*)original;
+}
+
 void Init()
 {
+    FindGame();
     WaterDrops::ReadSettings();
     // the effect moves with the time of the game, which is a value of its own,
     // see timeStepSeconds
     WaterDrops::fTimeStep = &timeStepSeconds;
 
-    renderEffects.fun = injector::MakeCALL(0x48E603, RenderEffectsHook, true).get();
+    renderEffects.fun = injector::MakeCALL(hook::get_pattern("F6 C4 45 75 0F B9", -0x21), RenderEffectsHook, true).get();
 
     // The game releases its video memory here before every device reset. The
     // drops' render targets and buffers have to go with it, or the reset fails
     // and the device stays unusable.
-    static auto releaseVideoMemory = safetyhook::create_mid(0x59AC30, [](SafetyHookContext&)
+    static auto releaseVideoMemory = safetyhook::create_mid(hook::get_pattern("55 74 69 8D 44 20 00", -0x9), [](SafetyHookContext&)
     {
         WaterDrops::Reset();
     });
 
     static void(*resetHooks[5])() = { ResetHook1, ResetHook2, ResetHook3, ResetHook4, ResetHook5 };
-    static const uintptr_t resetCalls[5] = { 0x48C1AB, 0x48C530, 0x42155D, 0x42177A, 0x421926 };	// CGame::Initialise, CGame::ReInitGameObjectVariables, CGameLogic::Update
+    // CGame::Initialise, CGame::ReInitGameObjectVariables, CGameLogic::Update
+    void* resetCalls[5] =
+    {
+        hook::get_pattern("99 81 E2 FF 03 00 00", 0x40),
+        hook::get_pattern("31 DB BD ? ? ? ? 89 E9 E8", -0xF),
+        hook::get_pattern("83 C0 34 8D 54 24 0C", -0x37),
+        hook::get_pattern("88 01 EB 06 50 E8", 0xA),
+        hook::get_pattern("83 C0 34 8D 54 24 24", -0x37),
+    };
 
     resetCall1.fun = injector::MakeCALL(resetCalls[0], resetHooks[0], true).get();
     resetCall2.fun = injector::MakeCALL(resetCalls[1], resetHooks[1], true).get();
@@ -371,61 +411,34 @@ void Init()
     resetCall4.fun = injector::MakeCALL(resetCalls[3], resetHooks[3], true).get();
     resetCall5.fun = injector::MakeCALL(resetCalls[4], resetHooks[4], true).get();
 
-    splashBreak = (uintptr_t)injector::GetBranchDestination(0x4BC7D0).get<void>();
-    injector::MakeRelativeOffset(0x4BC7D0 + 1, (void*)SplashHook, 4, true);
+    auto splashLoopEnd = hook::get_pattern<uint8_t>("E9 ? ? ? ? C7 45 60 14 00 00 00");
+    splashBreak = (uintptr_t)injector::GetBranchDestination(splashLoopEnd).get<void>();
+    injector::MakeRelativeOffset(splashLoopEnd + 1, (void*)SplashHook, 4, true);
 
     // the particles of the game, the ones commented out in the original are
     // the rain, which the effect already handles on its own
-    addParticle1.fun = injector::MakeCALL(0x004D00DC, AddParticleHook1, true).get();	// blood spurt
-    injector::MakeCALL(0x004E78D1, AddParticleHook1, true);					// blood
-    injector::MakeCALL(0x004E946D, AddParticleHook1, true);					// blood
-    injector::MakeCALL(0x004EB024, AddParticleHook1, true);					// blood small
-    injector::MakeCALL(0x004EB564, AddParticleHook1, true);					// blood small
-    injector::MakeCALL(0x0050E3AF, AddParticleHook1, true);					// rain splash
-    injector::MakeCALL(0x0050E4E7, AddParticleHook1, true);					// rain splash
-    injector::MakeCALL(0x00549815, AddParticleHook1, true);					// boat splash
-    injector::MakeCALL(0x005588AA, AddParticleHook1, true);					// blood small
-    injector::MakeCALL(0x0055CF07, AddParticleHook1, true);					// blood
-    injector::MakeCALL(0x0055CF2E, AddParticleHook1, true);					// blood
-    injector::MakeCALL(0x0055CF55, AddParticleHook1, true);					// blood
-    injector::MakeCALL(0x0055CFE2, AddParticleHook1, true);					// blood
-    injector::MakeCALL(0x0055D064, AddParticleHook1, true);					// blood
-    injector::MakeCALL(0x0055FDE8, AddParticleHook1, true);					// blood small
-    injector::MakeCALL(0x0055FECC, AddParticleHook1, true);					// blood small
-    injector::MakeCALL(0x0056120F, AddParticleHook1, true);					// blood small
-    injector::MakeCALL(0x00562CB4, AddParticleHook1, true);					// blood
-    injector::MakeCALL(0x00563DD4, AddParticleHook1, true);					// blood
-    injector::MakeCALL(0x00563F73, AddParticleHook1, true);					// boat splash
+    addParticle1.fun = HookCalls("6A 00 52 50 6A 06 E8", { 6 }, AddParticleHook1);	// blood spurt
+    HookCalls("50 6A 04 DD D8 E8", { 5 }, AddParticleHook1);	// blood
+    HookCalls("6A 04 E8 ? ? ? ? FE 44 24 2C", { 2 }, AddParticleHook1);	// blood
+    HookCalls("C7 44 24 48 8F C2 F5 3C", { 8, 0x548 }, AddParticleHook1);	// blood small
+    HookCalls("D9 94 24 2C 01 00 00", { -0x11F, 0x19 }, AddParticleHook1);	// rain splash
+    HookCalls("6A 26 E8 ? ? ? ? 43 83 C4 24", { 2 }, AddParticleHook1);	// boat splash
+    HookCalls("57 50 6A 05 E8 ? ? ? ? FE C3", { 4 }, AddParticleHook1);	// blood small
+    HookCalls("83 C4 24 8D 54 24 74", { -0xC, 0x1B, 0x42, 0xCF, 0x151 }, AddParticleHook1);	// blood
+    HookCalls("6A 00 50 55 6A 05 E8", { 6, 0xEA }, AddParticleHook1);	// blood small
+    HookCalls("6A 05 E8 ? ? ? ? 83 C4 24", { 2 }, AddParticleHook1);	// blood small
+    HookCalls("55 6A 01 6A 0C E8", { -0x26 }, AddParticleHook1);	// blood
+    HookCalls("6A 04 D9 5C 24 78 E8", { 6, 0x1A5 }, AddParticleHook1);	// blood, boat splash
 
-    addParticle2.fun = injector::MakeCALL(0x004BD72B, AddParticleHook2, true).get();	// car splash
-    injector::MakeCALL(0x004BD8FF, AddParticleHook2, true);					// car splash
-    injector::MakeCALL(0x004BDAD3, AddParticleHook2, true);					// car splash
-    injector::MakeCALL(0x004BDC7D, AddParticleHook2, true);					// car splash
-    injector::MakeCALL(0x004BDE56, AddParticleHook2, true);					// car splash
-    injector::MakeCALL(0x004BDFBD, AddParticleHook2, true);					// car splash
-    injector::MakeCALL(0x004BE11E, AddParticleHook2, true);					// car splash
-    injector::MakeCALL(0x004BE25A, AddParticleHook2, true);					// car splash
-    injector::MakeCALL(0x004BE504, AddParticleHook2, true);					// car splash
-    injector::MakeCALL(0x004BE6CE, AddParticleHook2, true);					// car splash
-    injector::MakeCALL(0x004BE898, AddParticleHook2, true);					// car splash
-    injector::MakeCALL(0x004BEA44, AddParticleHook2, true);					// car splash
-    injector::MakeCALL(0x004BEBF6, AddParticleHook2, true);					// car splash
-    injector::MakeCALL(0x004BED32, AddParticleHook2, true);					// car splash
-    injector::MakeCALL(0x004BEE68, AddParticleHook2, true);					// car splash
-    injector::MakeCALL(0x004BEF79, AddParticleHook2, true);					// car splash
-    injector::MakeCALL(0x004C87DF, AddParticleHook2, true);					// rain splash big grow
-    injector::MakeCALL(0x004CCD69, AddParticleHook2, true);					// ped splash
-    injector::MakeCALL(0x00530EF0, AddParticleHook2, true);					// rain splash big grow
-    injector::MakeCALL(0x00531369, AddParticleHook2, true);					// ped splash
-    injector::MakeCALL(0x00540744, AddParticleHook2, true);					// boat thrust jet
-    injector::MakeCALL(0x00540855, AddParticleHook2, true);					// car splash
-    injector::MakeCALL(0x00540892, AddParticleHook2, true);					// boat wake
-    injector::MakeCALL(0x00540924, AddParticleHook2, true);					// boat splash
-    injector::MakeCALL(0x00540A35, AddParticleHook2, true);					// car splash
-    injector::MakeCALL(0x005414A8, AddParticleHook2, true);					// car splash
-    injector::MakeCALL(0x005414D8, AddParticleHook2, true);					// boat splash
-    injector::MakeCALL(0x00541737, AddParticleHook2, true);					// car splash
-    injector::MakeCALL(0x00541767, AddParticleHook2, true);					// boat splash
+    addParticle2.fun = HookCalls("8D AC 24 AC 02 00 00", {
+        -0x39B, -0x1C7, 0xD, 0x1B7, 0x390, 0x4F7, 0x658, 0x794, 0xA3E, 0xC08,
+        0xDD2, 0xF7E, 0x1130, 0x126C, 0x13A2, 0x14B3
+    }, AddParticleHook2);	// car splash
+    HookCalls("D8 84 24 D4 00 00 00 57", { 0x1D }, AddParticleHook2);	// rain splash big grow
+    HookCalls("6A 00 51 50 6A 2C E8", { 6 }, AddParticleHook2);	// ped splash
+    HookCalls("6A 00 52 50 6A 2C E8", { -0x473, 6 }, AddParticleHook2);	// rain splash big grow, ped splash
+    HookCalls("6A 00 56 50 6A 28 E8", { -0x148, -0x37, 6, 0x98, 0x1A9 }, AddParticleHook2);	// boat thrust jet, car splash, boat wake, boat splash
+    HookCalls("83 C4 28 6A 01 DD D9", { -0x45, -0x15, 0x24A, 0x27A }, AddParticleHook2);	// car splash, boat splash
 }
 
 extern "C" __declspec(dllexport) void InitializeASI()
