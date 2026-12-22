@@ -140,23 +140,31 @@ void main()
 // The frame turned into light, the way an exposure would see it, and back.
 vec3 ToLight(vec3 c) { c = min(c, vec3(0.96)); return c / (1.0 - c); }
 
+// The frame past its own edges, which is the frame turned round there. A drop near an
+// edge shows more of the picture than there is on that side of it, and the last row or
+// column of the frame drawn out over it would be stripes.
+vec2 Mirrored(vec2 at)
+{
+    return 1.0 - abs(1.0 - abs(at));
+}
+
 // What a drop shows, see source/shaders/d3d10/drops.hlsl: the frame round a point, mixed
 // in light over a patch, so that the lamps and the sky in it outweigh its shade.
 vec3 LensLight(vec2 at, vec2 reach)
 {
     vec3 light = 2.0 * ToLight()";
                 source += language.texture;
-                source += R"((sceneTexture, at).rgb);
+                source += R"((sceneTexture, Mirrored(at)).rgb);
     for (int i = 0; i < 8; ++i)
     {
         float turn = (float(i) + 0.5) * 0.785398;
         vec2 way = vec2(cos(turn), sin(turn)) * reach;
         light += ToLight()";
                 source += language.texture;
-                source += R"((sceneTexture, at + way).rgb);
+                source += R"((sceneTexture, Mirrored(at + way)).rgb);
         light += ToLight()";
                 source += language.texture;
-                source += R"((sceneTexture, at + way.yx * 0.5).rgb);
+                source += R"((sceneTexture, Mirrored(at + way.yx * 0.5)).rgb);
     }
     light /= 18.0;
     return light / (1.0 + light);

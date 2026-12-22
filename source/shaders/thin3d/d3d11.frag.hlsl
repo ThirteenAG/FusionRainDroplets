@@ -22,17 +22,25 @@ struct PSInput
 // The frame turned into light, the way an exposure would see it, and back.
 float3 ToLight(float3 c) { c = min(c, (float3)0.96f); return c / (1.0f - c); }
 
+// The frame past its own edges, which is the frame turned round there. A drop near an
+// edge shows more of the picture than there is on that side of it, and the last row or
+// column of the frame drawn out over it would be stripes.
+float2 Mirrored(float2 at)
+{
+    return 1.0f - abs(1.0f - abs(at));
+}
+
 // What a drop shows, see source/shaders/d3d10/drops.hlsl: the frame round a point, mixed
 // in light over a patch, so that the lamps and the sky in it outweigh its shade.
 float3 LensLight(float2 at, float2 reach)
 {
-    float3 light = 2.0f * ToLight(sceneTexture.SampleLevel(linearClamp, at, 0).rgb);
+    float3 light = 2.0f * ToLight(sceneTexture.SampleLevel(linearClamp, Mirrored(at), 0).rgb);
     [unroll] for (int i = 0; i < 8; ++i)
     {
         float turn = (float(i) + 0.5f) * 0.785398f;
         float2 way = float2(cos(turn), sin(turn)) * reach;
-        light += ToLight(sceneTexture.SampleLevel(linearClamp, at + way, 0).rgb);
-        light += ToLight(sceneTexture.SampleLevel(linearClamp, at + way.yx * 0.5f, 0).rgb);
+        light += ToLight(sceneTexture.SampleLevel(linearClamp, Mirrored(at + way), 0).rgb);
+        light += ToLight(sceneTexture.SampleLevel(linearClamp, Mirrored(at + way.yx * 0.5f), 0).rgb);
     }
     light /= 18.0f;
     return light / (1.0f + light);

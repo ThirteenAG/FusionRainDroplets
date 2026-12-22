@@ -116,7 +116,7 @@ namespace Xrd
             // A device that is lost, or whose last reset failed, has dropped its shaders already and crashes when
             // asked to delete one: the handles are only forgotten then.
             if (pDevice && FAILED(pDevice->TestCooperativeLevel()))
-                pDropShader = pBlurShader = pLightShader = pFadeShader = pFlakeShader = pGlintShader = 0;
+                pDropShader = pBlurShader = pBlurSquareShader = pSoftShader = pLightShader = pFadeShader = pFlakeShader = pGlintShader = 0;
             ReleaseResources();
             // a target handed over before the reset may be gone with it
             pTargetOverride = nullptr;
@@ -309,8 +309,8 @@ namespace Xrd
             uvScaleY = scaleY;
         }
 
-        // kept for the backend of Direct3D 9 the drops may be drawn with, see
-        // RenderD3D9
+        // How blurred the drops are, see RenderSoftFrame. The rest is kept for the
+        // backend of Direct3D 9 the drops may be drawn with, see RenderD3D9.
         void SetSceneBlur(float blur, float atlasTiles, float refraction, float maskSize) override
         {
             sceneBlur = blur;
@@ -436,6 +436,9 @@ namespace Xrd
                 // the frame, in a pass over the flakes, see glintPS8.hlsl.
                 const bool bFlake = bRefract && pFlakeShader && sceneRefraction < 4.0f;
                 const bool bGlint = bFlake && pGlintShader && EnsureField(desc);
+                // A soft drop shows the frame blurred, see RenderSoftFrame, from the
+                // same softness on as the renderers of Direct3D 9 and above.
+                const bool bSoft = bRefract && !bFlake && sceneBlur * 4.0f * (float)desc.Height / 1080.0f > 1.01f;
 
                 // The light of the frame is found before a single drop is drawn, into
                 // a field of its own, and every pass of that is a pass of its own:
@@ -444,7 +447,7 @@ namespace Xrd
                 // is what ApplyState below is.
                 if (bRefract && !bFlake)
                 {
-                    RenderLightField(desc, pDepthTexture);
+                    RenderLightField(desc, pDepthTexture, bSoft);
                     pDevice->SetRenderTarget(pTarget, nullptr);
                 }
                 else if (bGlint)
@@ -461,6 +464,9 @@ namespace Xrd
                     // for a flake the copy of the frame once more
                     pDevice->SetTexture(2, bFlake ? pSceneTexture : pLightField);
                     SetStageSampler(2);
+
+                    if (bSoft && pFields[FIELD_SOFT])
+                        pDevice->SetTexture(1, pFields[FIELD_SOFT]);
                 }
                 else
                 {
@@ -537,13 +543,13 @@ namespace Xrd
                         pDevice->SetVertexShader(D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_SPECULAR | D3DFVF_TEX3);
                         pDevice->SetStreamSource(0, pVertexBuffer, ShaderVertexStride);
 
-                        // how much of the light of the frame a drop of clear water
-                        // takes: one it takes, and the part over one is added by
-                        // the shader, see dropPS8.hlsl and LightStrength
-                        const float strength[4] = { LightStrength - 1.0f, 1.0f, 1.0f, 1.0f };
+                        // how much of the brightest light of the frame a drop of
+                        // clear water does not take, see dropPS8.hlsl. A clear
+                        // drop has an edge, a soft one fades out from its middle.
+                        const float strength[8] = { LightRollOff, 1.0f, 1.0f, bSoft ? 0.0f : 1.0f, 0.0f, 0.0f, 0.0f, bSoft ? 0.0f : -0.15f };
                         // the bend of a normal of a flake, see flakePS8.hlsl
                         const float flake[4] = { -FlakeBend * uvScaleX, -FlakeBend * uvScaleY, 0.0f, 0.0f };
-                        pDevice->SetPixelShaderConstant(0, bFlake ? flake : strength, 1);
+                        pDevice->SetPixelShaderConstant(0, bFlake ? flake : strength, bFlake ? 1 : 2);
                         pDevice->SetPixelShader(bFlake ? pFlakeShader : pDropShader);
                     }
                     else if (projection == PROJECTION_SCREEN)
@@ -674,6 +680,10 @@ namespace Xrd
             float u2, v2;       // where on the screen it is, which is where its light is
         };
 
+        // how wide the patch a soft drop blurs the frame over is, in heights of it, see
+        // RenderSoftFrame
+        static constexpr float SoftRadius = 0.04f;
+
         // What the drops do with the light: the numbers the shaders of Direct3D 9
         // and above use for it, see source/shaders/d3d10/drops.hlsl and source/shaders/d3d8,
         // with two of them different here.
@@ -692,7 +702,7 @@ namespace Xrd
         // 1 holds a value between minus one and one and a device clamps what is
         // written into it: see lightPS8.hlsl, where the push and the fade in of the
         // light are the two instructions that are worth spending on it.
-        static constexpr float LightStrength = 2.0f;    // how much of it a drop takes
+        static constexpr float LightRollOff = 0.7f;    // how much of the brightest of it a drop does not take
         // How much brighter than the frame around it an area has to be to count at
         // all. The renderers above weigh what a light is by how bright and how much
         // of a colour it is and divide that by the weight of the whole of the gather,
@@ -740,6 +750,8 @@ namespace Xrd
         {
             if (pDropShader) { pDevice->DeletePixelShader(pDropShader); pDropShader = 0; }
             if (pBlurShader) { pDevice->DeletePixelShader(pBlurShader); pBlurShader = 0; }
+            if (pBlurSquareShader) { pDevice->DeletePixelShader(pBlurSquareShader); pBlurSquareShader = 0; }
+            if (pSoftShader) { pDevice->DeletePixelShader(pSoftShader); pSoftShader = 0; }
             if (pLightShader) { pDevice->DeletePixelShader(pLightShader); pLightShader = 0; }
             if (pFadeShader) { pDevice->DeletePixelShader(pFadeShader); pFadeShader = 0; }
             if (pFlakeShader) { pDevice->DeletePixelShader(pFlakeShader); pFlakeShader = 0; }
@@ -924,9 +936,17 @@ namespace Xrd
             for (int stage = 0; stage < 3; stage++)
                 SetStageSampler(stage);
 
+            // A drop shows more of the picture than there is on the side of it the
+            // edge of the frame is near: past the edge the frame is turned round, and
+            // not its last row or column drawn out into stripes.
+            pDevice->SetTextureStageState(1, D3DTSS_ADDRESSU, D3DTADDRESS_MIRROR);
+            pDevice->SetTextureStageState(1, D3DTSS_ADDRESSV, D3DTADDRESS_MIRROR);
+
             pDevice->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
             pDevice->SetRenderState(D3DRS_LIGHTING, FALSE);
             pDevice->SetRenderState(D3DRS_ZENABLE, D3DZB_FALSE);
+            pDevice->SetRenderState(D3DRS_FOGENABLE, FALSE);
+            pDevice->SetRenderState(D3DRS_BLENDOP, D3DBLENDOP_ADD);
             pDevice->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
             pDevice->SetRenderState(D3DRS_ALPHATESTENABLE, FALSE);
             pDevice->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
@@ -1034,6 +1054,8 @@ namespace Xrd
 
             pDropShader = CreateShader(bPs14 ? IDR_DROP8PS14 : IDR_DROP8PS11);
             pBlurShader = CreateShader(bPs14 ? IDR_BLUR8PS14 : IDR_BLUR8PS11);
+            pBlurSquareShader = CreateShader(bPs14 ? IDR_BLURSQ8PS14 : IDR_BLURSQ8PS11);
+            pSoftShader = CreateShader(bPs14 ? IDR_SOFT8PS14 : IDR_SOFT8PS11);
             pLightShader = CreateShader(bPs14 ? IDR_LIGHT8PS14 : IDR_LIGHT8PS11);
             // The fade of the light out of the depth of the frame is a pass of its own
             // and not part of the light, and a game that hands out no depth of its own
@@ -1043,7 +1065,8 @@ namespace Xrd
             pFlakeShader = CreateShader(bPs14 ? IDR_FLAKE8PS14 : IDR_FLAKE8PS11);
             pGlintShader = bPs14 ? CreateShader(IDR_GLINT8PS14) : 0;
 
-            bShaderDrops = pDropShader != 0 && pBlurShader != 0 && pLightShader != 0;
+            bShaderDrops = pDropShader != 0 && pBlurShader != 0 && pBlurSquareShader != 0 &&
+                pSoftShader != 0 && pLightShader != 0;
         }
 
         // The module the shaders are a resource of, which is the module of the game
@@ -1129,6 +1152,10 @@ namespace Xrd
             pDevice->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
             pDevice->SetRenderState(D3DRS_LIGHTING, FALSE);
             pDevice->SetRenderState(D3DRS_ZENABLE, D3DZB_FALSE);
+            // A vertex without a second colour is all fog when the game leaves its fog on:
+            // the field of the light would be the colour of the fog, and every drop white.
+            pDevice->SetRenderState(D3DRS_FOGENABLE, FALSE);
+            pDevice->SetRenderState(D3DRS_BLENDOP, D3DBLENDOP_ADD);
             pDevice->SetRenderState(D3DRS_ALPHATESTENABLE, FALSE);
             pDevice->SetRenderState(D3DRS_ALPHABLENDENABLE, additive ? TRUE : FALSE);
             pDevice->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);
@@ -1169,7 +1196,7 @@ namespace Xrd
         // target. That is the whole of what a blur of four taps of a shader of model
         // 1 is, and what the passes chain into a gather that reaches as wide as the
         // one of the renderers of Direct3D 9 and above out of.
-        void FieldPass(IDirect3DTexture8* pSource, IDirect3DSurface8* pTargetSurface, float radius, FieldAxis axis, float weight, bool additive)
+        void FieldPass(IDirect3DTexture8* pSource, IDirect3DSurface8* pTargetSurface, float radius, FieldAxis axis, float weight, bool additive, DWORD shader = 0)
         {
             struct FieldVertex
             {
@@ -1249,7 +1276,7 @@ namespace Xrd
             }
 
             pDevice->SetPixelShaderConstant(0, &weight, 1);
-            pDevice->SetPixelShader(pBlurShader);
+            pDevice->SetPixelShader(shader ? shader : pBlurShader);
             pDevice->SetVertexShader(D3DFVF_XYZRHW | D3DFVF_TEX4);
             pDevice->SetStreamSource(0, nullptr, 0);
             pDevice->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, quad, sizeof(FieldVertex));
@@ -1257,7 +1284,7 @@ namespace Xrd
 
         // The light itself: what a small area of the frame holds and what the frame
         // around it holds, out of the two blurred copies of it (see lightPS8.hlsl).
-        void LightPass(IDirect3DTexture8* pGathered, IDirect3DTexture8* pAround, IDirect3DSurface8* pTargetSurface)
+        void LightPass(IDirect3DTexture8* pGathered, IDirect3DTexture8* pAround, IDirect3DSurface8* pTargetSurface, DWORD shader = 0)
         {
             struct FieldVertex
             {
@@ -1304,7 +1331,7 @@ namespace Xrd
             pDevice->SetPixelShaderConstant(1, luma, 1);
             pDevice->SetPixelShaderConstant(2, chroma, 1);
             pDevice->SetPixelShaderConstant(3, peak, 1);
-            pDevice->SetPixelShader(pLightShader);
+            pDevice->SetPixelShader(shader ? shader : pLightShader);
             pDevice->SetVertexShader(D3DFVF_XYZRHW | D3DFVF_TEX2);
             pDevice->SetStreamSource(0, nullptr, 0);
             pDevice->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, quad, sizeof(FieldVertex));
@@ -1357,6 +1384,29 @@ namespace Xrd
             pDevice->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, quad, sizeof(FieldVertex));
         }
 
+        // The frame blurred over a patch, which is what a soft drop shows of it: a box
+        // of four taps along a row and a column of the field, and one of a third of its
+        // size that fills the gaps between them, as wide together as the ring of reads
+        // of source/shaders/d3d10/drops.hlsl. Once of the frame and once of its squares,
+        // see softPS8.hlsl.
+        void RenderSoftFrame()
+        {
+            const float radius = SoftRadius * sceneBlur * (float)fieldHeight;
+            IDirect3DTexture8* pScratch = pFields[FIELD_SCRATCH];
+            IDirect3DTexture8* pScratch2 = pFields[FIELD_SCRATCH2];
+
+            // FIELD_AROUND is not in use yet, see RenderLightField
+            for (int i = 0; i < 2; i++)
+            {
+                FieldPass(pFields[FIELD_FRAME], pFieldSurfaces[FIELD_SCRATCH], radius, FIELD_ROW, 0.25f, false, i ? pBlurSquareShader : 0);
+                FieldPass(pScratch, pFieldSurfaces[FIELD_SCRATCH2], radius, FIELD_COLUMN, 0.25f, false);
+                FieldPass(pScratch2, pFieldSurfaces[FIELD_SCRATCH], radius / 3.0f, FIELD_ROW, 0.25f, false);
+                FieldPass(pScratch, pFieldSurfaces[i ? FIELD_SCRATCH2 : FIELD_AROUND], radius / 3.0f, FIELD_COLUMN, 0.25f, false);
+            }
+
+            LightPass(pFields[FIELD_AROUND], pScratch2, pFieldSurfaces[FIELD_SOFT], pSoftShader);
+        }
+
         // The frame as a field, which the light of the rain is found in and the glints of
         // the flakes of snow are.
         void RenderFrameField()
@@ -1401,7 +1451,7 @@ namespace Xrd
         //
         // What is left in the field of the light when this is done is the light,
         // which is what the drops are drawn with.
-        void RenderLightField(const D3DSURFACE_DESC& desc, IDirect3DTexture8* pDepthTexture)
+        void RenderLightField(const D3DSURFACE_DESC& desc, IDirect3DTexture8* pDepthTexture, bool bSoft)
         {
             if (!EnsureField(desc))
             {
@@ -1414,6 +1464,9 @@ namespace Xrd
             IDirect3DTexture8* pAround = pFields[FIELD_AROUND];
 
             RenderFrameField();
+
+            if (bSoft)
+                RenderSoftFrame();
 
             // The frame the light of a drop is measured against: the frame itself
             // averaged over a wide square, six levels of two passes of four taps each,
@@ -1653,6 +1706,8 @@ namespace Xrd
         // The shaders of the refraction, see EnsureShaders.
         DWORD pDropShader = 0;
         DWORD pBlurShader = 0;
+        DWORD pBlurSquareShader = 0;
+        DWORD pSoftShader = 0;
         DWORD pLightShader = 0;
         // What of the light is close enough to the camera to fall on a drop of the
         // rain on the glass in front of it, see fadePS8.hlsl and FadePass.
@@ -1680,6 +1735,7 @@ namespace Xrd
             FIELD_SCRATCH,     // what the passes chain through
             FIELD_SCRATCH2,    //
             FIELD_LIGHT,       // the light itself, what the drops sample
+            FIELD_SOFT,        // the frame blurred, what a soft drop shows
             FIELD_COUNT
         };
 

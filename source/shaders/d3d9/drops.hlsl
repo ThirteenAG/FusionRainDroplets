@@ -139,6 +139,14 @@ float4 Flake(float4 color, float2 atlas, float2 pixel, float2 lo, float2 hi)
     return float4(ToValue(sum.rgb / max(sum.a, 1e-4)), alpha);
 }
 
+// The frame past its own edges, which is the frame turned round there. A drop near an
+// edge shows more of the picture than there is on that side of it, and the last row or
+// column of the frame drawn out over it would be stripes.
+float2 Mirrored(float2 at)
+{
+    return 1.0f - abs(1.0f - abs(at));
+}
+
 float4 PSMain(float4 color : COLOR0, float2 atlas : TEXCOORD0, float2 scene : TEXCOORD1,
     float2 pixel : VPOS) : COLOR0
 {
@@ -215,17 +223,19 @@ float4 PSMain(float4 color : COLOR0, float2 atlas : TEXCOORD0, float2 scene : TE
             // the picture round the drop, mirrored, see the shader of Direct3D 10
             float2 at = scene;
             float2 reach = float2(frame.x / frame.y, 1) * (0.05 * blur) * crop.xy;
-            float patch = log2(max(0.05 * blur * size.y * 0.5, 1)) - 1;
-            float3 light = 2 * ToLight(tex2Dlod(sceneSampler, float4(at, 0, patch)).rgb);
+            float patch = log2(max(0.05 * blur * size.y * 0.75, 1));
+            float3 light = 2 * ToLight(tex2Dlod(sceneSampler, float4(Mirrored(at), 0, patch)).rgb);
             [unroll] for (int r = 0; r < 8; ++r)
             {
                 float angle = r * 0.78539816 + 0.3927;
-                light += ToLight(tex2Dlod(sceneSampler, float4(at + float2(cos(angle), sin(angle)) * reach, 0, patch)).rgb);
+                float2 way = float2(cos(angle), sin(angle));
+                light += ToLight(tex2Dlod(sceneSampler, float4(Mirrored(at + way * reach), 0, patch)).rgb);
+                light += ToLight(tex2Dlod(sceneSampler, float4(Mirrored(at + way.yx * reach * 0.5), 0, patch)).rgb);
             }
-            backdrop = ToValue(light / 10);
+            backdrop = ToValue(light / 18);
         }
         else
-            backdrop = tex2Dlod(sceneSampler, float4(uv, 0, l)).rgb;
+            backdrop = tex2Dlod(sceneSampler, float4(Mirrored(uv), 0, l)).rgb;
     }
 
     // the lights around the drop, out of the field the backend gathers them

@@ -352,6 +352,14 @@ float4 Flake(VSOutput input, float2 lo, float2 hi, float2 dx, float2 dy, float2 
     return float4(ToValue(sum.rgb / sum.a), alpha);
 }
 
+// The frame past its own edges, which is the frame turned round there. A drop near an
+// edge shows more of the picture than there is on that side of it, and the last row or
+// column of the frame drawn out over it would be stripes.
+float2 Mirrored(float2 at)
+{
+    return 1.0f - abs(1.0f - abs(at));
+}
+
 float4 PSMain(VSOutput input) : SV_TARGET
 {
     float2 tile = 1.0f / max(uvScale.z, 1.0f);
@@ -465,7 +473,7 @@ float4 PSMain(VSOutput input) : SV_TARGET
     // holds the light of a wide patch of the frame, mixed before the frame is
     // tone mapped: the sky and the lamps in that patch outweigh the shade, and
     // a drop is a soft bright blob of the light around it. For a soft drop the
-    // patch is a ring of reads round the point the drop refracts to, a sixth of
+    // patch is two rings of reads round the point the drop refracts to, a sixth of
     // the height of the picture across, mixed in light; the crisp drop reads
     // the one point.
     float3 scene = 1.0f;
@@ -477,17 +485,19 @@ float4 PSMain(VSOutput input) : SV_TARGET
             // WaterDrops::LensWindow, and blurred over a small patch.
             float2 at = input.scene;
             float2 reach = float2(invScreen.y / invScreen.x, 1.0f) * (LensBlur * blur) * uvScale.xy;
-            float patch = log2(max(LensBlur * blur * sceneHeight * 0.5f, 1.0f)) - 1.0f;
-            float3 light = 2.0f * ToLight(sceneTexture.SampleLevel(linearClamp, at, patch).rgb);
+            float patch = log2(max(LensBlur * blur * sceneHeight * 0.75f, 1.0f));
+            float3 light = 2.0f * ToLight(sceneTexture.SampleLevel(linearClamp, Mirrored(at), patch).rgb);
             [unroll] for (int r = 0; r < 8; ++r)
             {
                 float angle = r * 0.78539816f + 0.3927f;
-                light += ToLight(sceneTexture.SampleLevel(linearClamp, at + float2(cos(angle), sin(angle)) * reach, patch).rgb);
+                float2 way = float2(cos(angle), sin(angle));
+                light += ToLight(sceneTexture.SampleLevel(linearClamp, Mirrored(at + way * reach), patch).rgb);
+                light += ToLight(sceneTexture.SampleLevel(linearClamp, Mirrored(at + way.yx * reach * 0.5f), patch).rgb);
             }
-            scene = ToValue(light / 10.0f);
+            scene = ToValue(light / 18.0f);
         }
         else
-            scene = sceneTexture.SampleLevel(linearClamp, uv, max(level, 0.0f)).rgb;
+            scene = sceneTexture.SampleLevel(linearClamp, Mirrored(uv), max(level, 0.0f)).rgb;
     }
 
     // The lights around the drop, see VSMain: a drop next to a lamp takes on its

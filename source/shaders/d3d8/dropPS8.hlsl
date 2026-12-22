@@ -19,12 +19,16 @@
 //   TEXCOORD0  the shape of the drop in the atlas of shapes
 //   TEXCOORD1  where in the copy of the frame behind the drop it samples
 //   TEXCOORD2  where on the screen the drop is, which is where its light is
-//   c0.x       how much of the light of the frame a drop of clear water takes
+//   c0.x       how much of the brightest light of the frame a drop does not take
+//   c0.w, c1.w how much steeper the edge of a drop is and what that moves it by:
+//              none for a soft drop, which fades out from its middle, and an edge
+//              for a clear one
 // ---------------------------------------------------------------------------
 sampler maskSampler  : register(s0);
 sampler sceneSampler : register(s1);
 sampler lightSampler : register(s2);
 float4 params : register(c0);
+float4 edge : register(c1);
 
 float4 main(float4 color : COLOR0, float4 lens : COLOR1, float4 atlas : TEXCOORD0,
     float4 scene : TEXCOORD1, float4 screen : TEXCOORD2) : COLOR
@@ -33,16 +37,17 @@ float4 main(float4 color : COLOR0, float4 lens : COLOR1, float4 atlas : TEXCOORD
     float3 frame = tex2D(sceneSampler, scene.xy).rgb;
     float3 light = tex2D(lightSampler, screen.xy).rgb * lens.w + lens.rgb;
 
-    // How much of the light of the frame a drop of clear water takes: the 1.6 of
-    // the renderers of Direct3D 9 and above does not fit in a constant of a
-    // shader of model 1, so it is one here and the part of it over one is added
-    // separately. c0.x of this shader is that part.
-    light = light + light * params.x;
+    // How much of the light of the frame a drop of clear water takes: twice a faint
+    // one, and less and less of a brighter one, so that a drop next to a bright light
+    // keeps some of the picture it shows and does not turn into a white disc.
+    light = 2 * light * (1 - light * params.x);
 
     // What the drop shows of the frame behind it is lifted by the light, and by
     // the part of it the frame is missing: a drop in a frame that is already
     // bright does not turn white, and the colour of a lamp still comes through
     // where the frame around the drop is dark. The same thing the renderers of
     // Direct3D 10 and above do with backdrop + light * (1 - backdrop).
-    return color * mask * float4(frame + light - frame * light, 1);
+    color.a *= saturate(mask.a + mask.a * params.w + edge.w);
+    color.rgb *= mask.rgb * (frame + light * (1 - frame));
+    return color;
 }

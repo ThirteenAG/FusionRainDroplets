@@ -30,6 +30,54 @@
     {
       "kind": "fxc",
       "sources": [
+        "d3d8/blurSquarePS8.hlsl"
+      ],
+      "output": "d3d8/blurSquarePS8_14.cso",
+      "profile": "ps_1_4",
+      "entry": "main",
+      "flags": [
+        "/LD"
+      ]
+    },
+    {
+      "kind": "fxc",
+      "sources": [
+        "d3d8/blurSquarePS8.hlsl"
+      ],
+      "output": "d3d8/blurSquarePS8_11.cso",
+      "profile": "ps_1_1",
+      "entry": "main",
+      "flags": [
+        "/LD"
+      ]
+    },
+    {
+      "kind": "fxc",
+      "sources": [
+        "d3d8/softPS8.hlsl"
+      ],
+      "output": "d3d8/softPS8_14.cso",
+      "profile": "ps_1_4",
+      "entry": "main",
+      "flags": [
+        "/LD"
+      ]
+    },
+    {
+      "kind": "fxc",
+      "sources": [
+        "d3d8/softPS8.hlsl"
+      ],
+      "output": "d3d8/softPS8_11.cso",
+      "profile": "ps_1_1",
+      "entry": "main",
+      "flags": [
+        "/LD"
+      ]
+    },
+    {
+      "kind": "fxc",
+      "sources": [
         "d3d8/flakePS8.hlsl"
       ],
       "output": "d3d8/flakePS8_14.cso",

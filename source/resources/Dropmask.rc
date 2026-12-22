@@ -21,6 +21,10 @@
 #define IDR_MIP12VS 126
 #define IDR_MIP12PS 127
 #define IDR_GLINT8PS14 128
+#define IDR_BLURSQ8PS14 129
+#define IDR_BLURSQ8PS11 130
+#define IDR_SOFT8PS14 131
+#define IDR_SOFT8PS11 132
 
 IDR_DROPMASK RCDATA "lensdrops.png"
 IDR_SNOWLENSMAP RCDATA "lenssnowmap.png"
@@ -37,6 +41,10 @@ IDR_FADE8PS11 RCDATA "../shaders/generated/d3d8/fadePS8_11.cso"
 IDR_FLAKE8PS14 RCDATA "../shaders/generated/d3d8/flakePS8_14.cso"
 IDR_FLAKE8PS11 RCDATA "../shaders/generated/d3d8/flakePS8_11.cso"
 IDR_GLINT8PS14 RCDATA "../shaders/generated/d3d8/glintPS8_14.cso"
+IDR_BLURSQ8PS14 RCDATA "../shaders/generated/d3d8/blurSquarePS8_14.cso"
+IDR_BLURSQ8PS11 RCDATA "../shaders/generated/d3d8/blurSquarePS8_11.cso"
+IDR_SOFT8PS14 RCDATA "../shaders/generated/d3d8/softPS8_14.cso"
+IDR_SOFT8PS11 RCDATA "../shaders/generated/d3d8/softPS8_11.cso"
 IDR_DROP9PS RCDATA "../shaders/generated/d3d9/dropPS9.cso"
 IDR_LIGHT9PS RCDATA "../shaders/generated/d3d9/lightPS9.cso"
 IDR_DROP10VS RCDATA "../shaders/generated/d3d10/dropVS10.cso"

@@ -766,9 +766,7 @@ public:
     // frame around it in every detail, the way the effect has always drawn it)
     // to one (a drop that is out of focus, a soft disc that shows the light of
     // the whole of its surroundings, which is what the drops on the camera of
-    // a racing game look like). DropBlur in the settings. The renderers that draw
-    // the drops with a shader of Direct3D 9 and above do this, the rest draw
-    // the drops clear.
+    // a racing game look like). DropBlur in the settings.
     static inline float fDropBlur = 1.0f;
 
     // Kept because the games assign them, exactly like the original header did.
@@ -2484,9 +2482,9 @@ public:
     // through the normal of the drop with an index of 0.8 and a scale of 7,
     // which comes to about all of the picture, upside down and mirrored, across
     // a drop. That is RefractionReach, in widths and heights of the picture from
-    // the middle of the drop to the edge of its quad; the sampler clamps what
-    // reaches past the frame.
-    static constexpr float RefractionReach = 1.75f;
+    // the middle of the drop to the edge of its quad; past the edge of the frame
+    // it is turned round, see Mirrored in the shaders.
+    static constexpr float RefractionReach = 0.7f;
     // The scale the frame is bent through a drop with, and through a flake
     // of snow, whose dome is half as steep: see source/shaders/d3d10/drops.hlsl.
     // Direct3D 8 without that shader shows the window of RefractionReach.
@@ -2535,7 +2533,10 @@ public:
     {
         // a game of Direct3D 8 run through a wrapper of Direct3D 9 has its drops
         // drawn by the backend of Direct3D 9, see Xrd::DrawsWithD3D9Shaders
-        return Xrd::GetRenderer() == Xrd::RENDERER_D3D8 && !Xrd::DrawsWithD3D9Shaders() ? RefractionReach : LensWindow;
+        // and a clear drop of Direct3D 8 shows as much as the others refract, see
+        // D3D8Backend::Render for where a drop starts to be soft
+        const bool clear = fDropBlur * 4.0f * (float)ms_fbHeight / 1080.0f <= 1.01f;
+        return clear && Xrd::GetRenderer() == Xrd::RENDERER_D3D8 && !Xrd::DrawsWithD3D9Shaders() ? RefractionReach : LensWindow;
     }
 
     static inline void AddDropQuad(float x, float y, float size, float uvsize, uint32_t color, int uv_index, bool lens,
