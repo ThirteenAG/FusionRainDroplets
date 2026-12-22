@@ -101,7 +101,7 @@ namespace Xrd
         // Whether the drops are drawn with the shaders of Direct3D 9 and above,
         // which show a soft, mirrored window of the frame round a drop: the
         // Direct3D 8 backend does when it hands its drops to the backend of
-        // Direct3D 9 of a wrapper, see WaterDrops::LensShaders.
+        // Direct3D 9 of a wrapper, see WaterDrops::LensReach.
         virtual bool DrawsWithD3D9Shaders() const { return false; }
 
         // Sets the transform used by the vertices. Width and height are the

@@ -267,6 +267,11 @@ namespace Xrd
             sceneFrost = frost;
         }
 
+        void SetSceneBlur(float blur, float, float, float) override
+        {
+            sceneBlur = blur;
+        }
+
         void SetSceneSampling(bool enabled) override
         {
             sceneSampling = enabled;
@@ -363,6 +368,8 @@ namespace Xrd
             constants.uvScale[1] = uvScaleY;
             constants.sceneMode[0] = sceneFrost;
             constants.sceneMode[1] = sceneSampling ? 1.0f : 0.0f;
+            constants.sceneMode[2] = sceneBlur;
+            constants.sceneMode[3] = (float)sceneSize.height / (float)sceneSize.width;
 
             pDrawing->BindPipeline(pipeline);
             pDrawing->UpdateDynamicUniformBuffer(&constants, sizeof(constants));
@@ -839,6 +846,7 @@ namespace Xrd
         float uvOffsetX = 0.0f, uvScaleX = 1.0f;
         float uvOffsetY = 0.0f, uvScaleY = 1.0f;
         float sceneFrost = 0.0f;
+        float sceneBlur = 1.0f;
         bool sceneSampling = true;
 
         std::vector<Vertex> staging;

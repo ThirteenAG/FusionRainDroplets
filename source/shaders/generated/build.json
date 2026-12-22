@@ -116,13 +116,13 @@
     },
     {
         "output":  "vulkan/spirv.h",
-        "inputHash":  "9AJn85+EbbvqDJ4xbFlZt/9cgc0MLqDfqfUWbNuidC0=",
-        "outputHash":  "WSPYRGeczo6kXT2/B3tkeEdXO2gtviYktFmBP2/Tvjw="
+        "inputHash":  "QCWhFAkzUJ4i77R8mo10AopZIHrSya3aOFWyCzBN/p8=",
+        "outputHash":  "DgSyb8gvUPd6WspA+knrunF+38zaInhlXAI34TV0v2A="
     },
     {
         "output":  "opengl.h",
-        "inputHash":  "JYYzfemsy9eORjydQoeBh76HOMkGwa50RAlPuhbtrOk=",
-        "outputHash":  "LiKK0DIpRbAxWc785UkMHoEJ85rPIZd3CswAEsw7XoQ="
+        "inputHash":  "P2qaeIzk16jeEuGvsZoCZWhF6kDxNEwWwn2D9KZiS7A=",
+        "outputHash":  "13ePqHEeMOCljOojJoaOtciQwwgUPExvjt0azBjAaF4="
     },
     {
         "output":  "tests.h",
@@ -131,7 +131,7 @@
     },
     {
         "output":  "thin3d.h",
-        "inputHash":  "n24iMlKH2VMpKilJBCt6LfYBlrhHeiM3f/TgbEZaxTw=",
-        "outputHash":  "Zc7hoWosUE/f6MuE/fBVzeDIyARUTBVi2P516cIripk="
+        "inputHash":  "8TtVsn6fr0B09c+lOiExzofK69ne+3Zql+Ea9dnb62A=",
+        "outputHash":  "fl/9eR7h9+Cv6p1VZ+a34X2M2I5kmeyOQk9hzhWEJzM="
     }
 ]

@@ -404,6 +404,11 @@ namespace Xrd
             sceneFrost = frost;
         }
 
+        void SetSceneBlur(float blur, float, float, float) override
+        {
+            sceneBlur = blur;
+        }
+
         void SetSceneSampling(bool enabled) override
         {
             sceneSampling = enabled;
@@ -464,6 +469,8 @@ namespace Xrd
             constants.uvScale[1] = uvScaleY;
             constants.sceneMode[0] = sceneFrost;
             constants.sceneMode[1] = sceneSampling ? 1.0f : 0.0f;
+            constants.sceneMode[2] = sceneBlur;
+            constants.sceneMode[3] = (float)target.height / (float)target.width;
 
             void* pConstantMapped = nullptr;
             if (vkMapMemory(device, constantMemory, 0, sizeof(Constants), 0, &pConstantMapped) == VK_SUCCESS)
@@ -1650,6 +1657,7 @@ namespace Xrd
         float uvScaleX = 1.0f;
         float uvScaleY = 1.0f;
         float sceneFrost = 0.0f;
+        float sceneBlur = 1.0f;
         bool sceneSampling = true;
     };
 

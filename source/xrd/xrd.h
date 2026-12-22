@@ -2489,7 +2489,7 @@ public:
     static constexpr float RefractionReach = 1.75f;
     // The scale the frame is bent through a drop with, and through a flake
     // of snow, whose dome is half as steep: see source/shaders/d3d10/drops.hlsl.
-    // The renderers without that shader show the window of RefractionReach.
+    // Direct3D 8 without that shader shows the window of RefractionReach.
     static constexpr float Refraction = 7.0f;
     // the refraction scale of the snow
     static constexpr float SnowRefraction = 3.0f;
@@ -2520,19 +2520,6 @@ public:
     // picture that goes over the drop smoothly from one side to the other.
     static constexpr float LensWindow = 0.4f;
 
-    static inline bool LensShaders()
-    {
-        const auto api = Xrd::GetRenderer();
-
-        // a game of Direct3D 8 run through a wrapper of Direct3D 9 has its drops
-        // drawn by the backend of Direct3D 9, see Xrd::DrawsWithD3D9Shaders
-        if (api == Xrd::RENDERER_D3D8)
-            return Xrd::DrawsWithD3D9Shaders();
-
-        return api == Xrd::RENDERER_D3D9 || api == Xrd::RENDERER_D3D10 || api == Xrd::RENDERER_D3D10_1 ||
-            api == Xrd::RENDERER_D3D11 || api == Xrd::RENDERER_D3D12;
-    }
-
     // A drop that travels over the glass is drawn out along its way: one that
     // crosses its own size in a sixtieth of a second is almost twice as long as
     // it is wide, and none is drawn out further than that. Some of what it gains
@@ -2546,7 +2533,9 @@ public:
     // middle to the edge of its quad, see AddDropQuad.
     static inline float LensReach()
     {
-        return LensShaders() ? LensWindow : RefractionReach;
+        // a game of Direct3D 8 run through a wrapper of Direct3D 9 has its drops
+        // drawn by the backend of Direct3D 9, see Xrd::DrawsWithD3D9Shaders
+        return Xrd::GetRenderer() == Xrd::RENDERER_D3D8 && !Xrd::DrawsWithD3D9Shaders() ? RefractionReach : LensWindow;
     }
 
     static inline void AddDropQuad(float x, float y, float size, float uvsize, uint32_t color, int uv_index, bool lens,

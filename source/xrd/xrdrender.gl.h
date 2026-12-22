@@ -506,6 +506,11 @@ namespace Xrd
             sceneFrost = frost;
         }
 
+        void SetSceneBlur(float blur, float, float, float) override
+        {
+            sceneBlur = blur;
+        }
+
         void SetSceneSampling(bool enabled) override
         {
             sceneSampling = enabled;
@@ -665,6 +670,7 @@ namespace Xrd
             GLFunctions::glUniform2f(uniformUvOffset, uvOffsetX, uvOffsetY);
             GLFunctions::glUniform2f(uniformUvScale, uvScaleX, uvScaleY);
             GLFunctions::glUniform1f(uniformSceneFrost, sceneFrost);
+            GLFunctions::glUniform2f(uniformSceneBlur, sceneBlur, (float)size.height / (float)size.width);
 
             GLFunctions::glActiveTexture(GL_TEXTURE0);
             glBindTexture(GL_TEXTURE_2D, (GLuint)(uintptr_t)sceneTexture);
@@ -861,6 +867,7 @@ namespace Xrd
             uniformUvOffset = GLFunctions::glGetUniformLocation(program, "uvOffset");
             uniformUvScale = GLFunctions::glGetUniformLocation(program, "uvScale");
             uniformSceneFrost = GLFunctions::glGetUniformLocation(program, "sceneFrost");
+            uniformSceneBlur = GLFunctions::glGetUniformLocation(program, "sceneBlur");
 
             // the vertices and the indices of every draw come out of these
             GLFunctions::glGenBuffers(1, &vertexBuffer);
@@ -1089,6 +1096,7 @@ namespace Xrd
         GLint uniformUvOffset = -1;
         GLint uniformUvScale = -1;
         GLint uniformSceneFrost = -1;
+        GLint uniformSceneBlur = -1;
 
         void* sceneTexture = nullptr;
         int32_t sceneWidth = 0;
@@ -1103,6 +1111,7 @@ namespace Xrd
         float uvScaleY = -1.0f;
 
         float sceneFrost = 0.0f;
+        float sceneBlur = 1.0f;
         bool sceneSampling = true;
 
         // See SetPresentSceneFlipY: a frame that was read out of a window is the other way up

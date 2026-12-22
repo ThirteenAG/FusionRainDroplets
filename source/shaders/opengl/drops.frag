@@ -6,6 +6,8 @@ uniform sampler2D maskTexture;
 uniform vec2 uvOffset;
 uniform vec2 uvScale;
 uniform float sceneFrost;
+// how blurred a drop is, and the height of the frame over its width
+uniform vec2 sceneBlur;
 
 varying vec4 vColor;
 varying vec2 vAtlas;
@@ -13,6 +15,22 @@ varying vec2 vScene;
 
 // The frame turned into light, the way an exposure would see it, and back.
 vec3 ToLight(vec3 c) { c = min(c, vec3(0.96)); return c / (1.0 - c); }
+
+// What a drop shows, see source/shaders/d3d10/drops.hlsl: the frame round a point, mixed
+// in light over a patch, so that the lamps and the sky in it outweigh its shade.
+vec3 LensLight(vec2 at, vec2 reach)
+{
+    vec3 light = 2.0 * ToLight(texture2D(sceneTexture, at).rgb);
+    for (int i = 0; i < 8; ++i)
+    {
+        float turn = (float(i) + 0.5) * 0.785398;
+        vec2 way = vec2(cos(turn), sin(turn)) * reach;
+        light += ToLight(texture2D(sceneTexture, at + way).rgb);
+        light += ToLight(texture2D(sceneTexture, at + way.yx * 0.5).rgb);
+    }
+    light /= 18.0;
+    return light / (1.0 + light);
+}
 
 // The light of a speck of ice of a flake of snow, see source/shaders/d3d10/drops.hlsl:
 // it shows the frame from close to it, bent by its normal, and its edge glints with the
@@ -57,7 +75,8 @@ vec3 FlakeLight(vec2 at, vec2 n, float up, float height, float frost, vec2 reach
 void main()
 {
     vec4 mask = texture2D(maskTexture, vAtlas);
-    vec4 scene = texture2D(sceneTexture, vScene * uvScale + uvOffset);
+    vec2 at = vScene * uvScale + uvOffset;
+    vec2 lens = max(0.05 * sceneBlur.x * vec2(sceneBlur.y, 1.0), 0.5 * fwidth(at));
 
     vec4 color = vColor * mask;
 
@@ -80,6 +99,6 @@ void main()
         color.rgb = vColor.rgb * FlakeLight(vScene * uvScale + uvOffset, normal, up, mask.b, sceneFrost, reach);
     }
     else
-        color.rgb *= scene.rgb;
+        color.rgb *= LensLight(at, lens);
     gl_FragColor = color;
 }

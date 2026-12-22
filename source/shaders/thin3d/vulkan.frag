@@ -21,6 +21,22 @@ layout(location = 0) out vec4 fragColor0;
 // The frame turned into light, the way an exposure would see it, and back.
 vec3 ToLight(vec3 c) { c = min(c, vec3(0.96)); return c / (1.0 - c); }
 
+// What a drop shows, see source/shaders/d3d10/drops.hlsl: the frame round a point, mixed
+// in light over a patch, so that the lamps and the sky in it outweigh its shade.
+vec3 LensLight(vec2 at, vec2 reach)
+{
+    vec3 light = 2.0 * ToLight(texture(sceneTexture, at).rgb);
+    for (int i = 0; i < 8; ++i)
+    {
+        float turn = (float(i) + 0.5) * 0.785398;
+        vec2 way = vec2(cos(turn), sin(turn)) * reach;
+        light += ToLight(texture(sceneTexture, at + way).rgb);
+        light += ToLight(texture(sceneTexture, at + way.yx * 0.5).rgb);
+    }
+    light /= 18.0;
+    return light / (1.0 + light);
+}
+
 // The light of a speck of ice of a flake of snow, see source/shaders/d3d10/drops.hlsl:
 // it shows the frame from close to it, bent by its normal, and its edge glints with the
 // light of what is further off on the side it faces. n is its normal in the copy of the
@@ -64,14 +80,15 @@ vec3 FlakeLight(vec2 at, vec2 n, float up, float height, float frost, vec2 reach
 void main()
 {
     vec4 mask = texture(maskTexture, vAtlas);
-    vec4 scene = texture(sceneTexture, vScene);
+    vec2 lens = max(0.05 * sceneMode.z * vec2(sceneMode.w, 1.0), 0.5 * fwidth(vScene));
 
     vec4 color = vColor * mask;
 
-    // sceneMode.x is the frost of a flake of snow, .y turns the sampling off
+    // sceneMode.x is the frost of a flake of snow, .y turns the sampling off,
+    // .z is how blurred a drop is and .w the height of the frame over its width
     vec3 backdrop = vec3(1.0);
     if (sceneMode.y > 0.5)
-        backdrop = scene.rgb;
+        backdrop = LensLight(vScene, lens);
 
     // A flake of snow: clear ice where the atlas has any, and the frame between its
     // specks. The normals of the atlas (rg) are turned the way the flake lies.
