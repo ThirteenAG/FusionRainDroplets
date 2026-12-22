@@ -4,8 +4,8 @@
 #include <unordered_map>
 
 // It rains where the levels place rain particle systems, rain_heavy_*, rain_medium_* and
-// rain_medium_rain_low_* of data\database\particles\level_particles.h. Each one is a box the rain
-// falls in, and the camera is in the rain while it is among the falling particles of one of them.
+// rain_medium_rain_low_* of data\database\particles\level_particles.h. The camera is in the rain
+// while particles of one of them fall close to it and nothing but the sky is above it.
 // The drops are drawn over the game view once it is rendered, after the pain and bullet time
 // warp of the screen and before the HUD.
 
@@ -28,7 +28,72 @@ namespace P_BaseObject
 namespace X_LevelRuntimeCamera
 {
     uint8_t* (__fastcall* getCamera)(void* _this, void* edx) = nullptr;
-    bool(__fastcall* roomsToRenderWithSkybox)(void* _this, void* edx) = nullptr;
+}
+
+namespace X_LineSegment
+{
+    struct Object { uint32_t data[11]; };
+
+    void* (__fastcall* construct)(Object* _this, void* edx, const float* pFrom, const float* pTo) = nullptr;
+}
+
+namespace X_LineSegmentTestResult
+{
+    struct Object { uint32_t data[8]; };
+
+    void* (__fastcall* construct)(Object* _this, void* edx) = nullptr;
+    bool(__fastcall* hasCollided)(const Object* _this, void* edx) = nullptr;
+    int(__fastcall* getSurfaceMaterialIndex)(const Object* _this, void* edx) = nullptr;
+}
+
+namespace X_LineSegmentTest
+{
+    void* (__cdecl* getInstance)() = nullptr;
+    void(__fastcall* findClosestPointOfCollision)(void* _this, void* edx, X_LineSegmentTestResult::Object* pResult, const X_LineSegment::Object* pSegment, uint32_t nInclude, uint32_t nExclude, const void* pIgnoredBody1, const void* pIgnoredBody2) = nullptr;
+}
+
+namespace X_SharedDB
+{
+    constexpr ptrdiff_t CONTAINER_MATERIALS = 0x08; // array of X_SharedDBSurfaceMaterial*
+
+    void* (__cdecl* getInstance)() = nullptr;
+    uint8_t* (__fastcall* getSurfaceMaterialContainer)(void* _this, void* edx) = nullptr;
+    bool(__fastcall* isSkyBox)(void* pMaterial, void* edx) = nullptr;
+}
+
+namespace Level
+{
+    // Whether the sky is right above the camera, not a roof, a ceiling or a bridge. The sky is a surface
+    // of the outdoor rooms like their walls, with a material that shows the skybox.
+    bool IsUnderSky(const float* pCamera)
+    {
+        constexpr float HEIGHT = 500.0f;
+        constexpr DWORD INTERVAL = 200;
+        constexpr uint32_t ROOMS_AND_OBJECTS = 0x408; // what stops the crosshair, without characters
+
+        static bool bUnderSky = false;
+        static DWORD nLastCheck = GetTickCount() - INTERVAL;
+        if (GetTickCount() - nLastCheck < INTERVAL)
+            return bUnderSky;
+        nLastCheck = GetTickCount();
+
+        const float to[3] = { pCamera[0], pCamera[1] + HEIGHT, pCamera[2] };
+        X_LineSegment::Object segment;
+        X_LineSegment::construct(&segment, nullptr, pCamera, to);
+        X_LineSegmentTestResult::Object result;
+        X_LineSegmentTestResult::construct(&result, nullptr);
+        X_LineSegmentTest::findClosestPointOfCollision(X_LineSegmentTest::getInstance(), nullptr, &result, &segment, ROOMS_AND_OBJECTS, 0, nullptr, nullptr);
+
+        bUnderSky = false;
+        // objects without materials have none
+        int nMaterial = X_LineSegmentTestResult::hasCollided(&result, nullptr) ? X_LineSegmentTestResult::getSurfaceMaterialIndex(&result, nullptr) : -1;
+        if (nMaterial != -1)
+        {
+            auto pContainer = X_SharedDB::getSurfaceMaterialContainer(X_SharedDB::getInstance(), nullptr);
+            bUnderSky = X_SharedDB::isSkyBox((*(void***)(pContainer + X_SharedDB::CONTAINER_MATERIALS))[nMaterial], nullptr);
+        }
+        return bUnderSky;
+    }
 }
 
 namespace X_ModeBase
@@ -47,13 +112,15 @@ namespace Rain
     struct Volume
     {
         float fIntensity;
-        RwV3d Min;         // of its particles as of its last update
-        RwV3d Max;
-        uint32_t nUpdate;  // frame of that update
+        DWORD nNear; // when one of its particles was last close to the camera
     };
 
+    // The drops of thin rain are far apart: with a shorter reach or time it would come and go
+    constexpr float NEAR_DISTANCE = 8.0f;
+    constexpr DWORD NEAR_TIME = 1500;
+
     std::unordered_map<uint8_t*, Volume> Volumes;
-    uint32_t nFrame = 0;
+    RwV3d Camera = {};
 
     // How hard it rains in a particle system, 0 for the ones that aren't rain falling. rain_hitting_*
     // are the splashes where rain hits the ground and other surfaces.
@@ -72,20 +139,16 @@ namespace Rain
 
     void Track(uint8_t* pSystem, float fIntensity)
     {
-        Volumes[pSystem] = { fIntensity, { FLT_MAX, FLT_MAX, FLT_MAX }, { -FLT_MAX, -FLT_MAX, -FLT_MAX }, nFrame - 1000 };
+        Volumes[pSystem] = { fIntensity, GetTickCount() - NEAR_TIME };
     }
 
     // How hard it rains at the camera
-    float GetIntensityAt(const RwV3d& camera)
+    float GetIntensityAtCamera()
     {
         float fIntensity = 0.0f;
         for (auto& [pSystem, volume] : Volumes)
         {
-            // particle systems out of sight stop updating, the camera isn't among their particles
-            if (nFrame - volume.nUpdate > 30)
-                continue;
-
-            if (camera.x >= volume.Min.x && camera.x <= volume.Max.x && camera.y >= volume.Min.y && camera.y <= volume.Max.y && camera.z >= volume.Min.z && camera.z <= volume.Max.z)
+            if (GetTickCount() - volume.nNear < NEAR_TIME)
                 fIntensity = (std::max)(fIntensity, volume.fIntensity);
         }
         return fIntensity;
@@ -104,14 +167,15 @@ namespace P_ParticleSystemBase
     {
         shBeginParticleDump.unsafe_fastcall(_this, edx);
 
+        pDumping = nullptr;
+        if (!WaterDrops::bEnabled)
+            return;
+
         auto it = Rain::Volumes.find(_this);
-        pDumping = it != Rain::Volumes.end() ? _this : nullptr;
-        pDumpingVolume = pDumping ? &it->second : nullptr;
-        if (pDumpingVolume)
+        if (it != Rain::Volumes.end())
         {
-            pDumpingVolume->Min = { FLT_MAX, FLT_MAX, FLT_MAX };
-            pDumpingVolume->Max = { -FLT_MAX, -FLT_MAX, -FLT_MAX };
-            pDumpingVolume->nUpdate = Rain::nFrame;
+            pDumping = _this;
+            pDumpingVolume = &it->second;
         }
     }
 
@@ -121,9 +185,13 @@ namespace P_ParticleSystemBase
     {
         if (_this == pDumping)
         {
-            auto& volume = *pDumpingVolume;
-            volume.Min = { (std::min)(volume.Min.x, pParticle[0]), (std::min)(volume.Min.y, pParticle[1]), (std::min)(volume.Min.z, pParticle[2]) };
-            volume.Max = { (std::max)(volume.Max.x, pParticle[0]), (std::max)(volume.Max.y, pParticle[1]), (std::max)(volume.Max.z, pParticle[2]) };
+            RwV3d distance = { pParticle[0] - Rain::Camera.x, pParticle[1] - Rain::Camera.y, pParticle[2] - Rain::Camera.z };
+            if (RwV3dDotProduct(&distance, &distance) < Rain::NEAR_DISTANCE * Rain::NEAR_DISTANCE)
+            {
+                // one is enough
+                pDumpingVolume->nNear = GetTickCount();
+                pDumping = nullptr;
+            }
         }
         shAddParticle.unsafe_fastcall(_this, edx, pParticle);
     }
@@ -191,13 +259,13 @@ namespace MP_GameMode
         shRenderMode.unsafe_fastcall(_this, edx);
 
         bool bReady = pDevice && P_BaseObject::calculateObjectToWorldMatrix && X_LevelRuntimeCamera::getCamera &&
-            X_LevelRuntimeCamera::roomsToRenderWithSkybox && X_ModeBase::getTimeUpdate && X_TimeUpdate::getRelativeTime;
+            X_LineSegmentTest::getInstance && X_SharedDB::getInstance && X_ModeBase::getTimeUpdate && X_TimeUpdate::getRelativeTime;
 
         auto pLevelCamera = *(uint8_t**)(_this + LEVEL_RUNTIME_CAMERA);
         if (bReady && *(_this + VIEW_RENDERED) && pLevelCamera)
         {
             auto& camera = P_BaseObject::GetObjectToWorld(X_LevelRuntimeCamera::getCamera(pLevelCamera, nullptr));
-            RwV3d pos = { camera[3][0], camera[3][1], camera[3][2] };
+            Rain::Camera = { camera[3][0], camera[3][1], camera[3][2] };
 
             WaterDrops::right = ToEffect(camera[0], -1.0f);
             WaterDrops::up = ToEffect(camera[1]);
@@ -210,9 +278,9 @@ namespace MP_GameMode
             if (RwV3dDotProduct(&move, &move) > 3.0f * 3.0f)
                 WaterDrops::ms_lastPos = WaterDrops::pos;
 
-            // indoors, where no room in sight has the sky, a rain box reaching in doesn't count
-            bool bOutdoors = X_LevelRuntimeCamera::roomsToRenderWithSkybox(pLevelCamera, nullptr);
-            WaterDrops::ms_rainIntensity = bOutdoors ? Rain::GetIntensityAt(pos) : 0.0f;
+            // the rain can be close on the other side of a window or a roof
+            float fIntensity = WaterDrops::bEnabled ? Rain::GetIntensityAtCamera() : 0.0f;
+            WaterDrops::ms_rainIntensity = fIntensity > 0.0f && Level::IsUnderSky(camera[3]) ? fIntensity : 0.0f;
 
             // the drops follow the time of the game, so they stop with it and slow down in bullet time
             fTimeStep = X_TimeUpdate::getRelativeTime(X_ModeBase::getTimeUpdate(_this, nullptr), nullptr);
@@ -229,8 +297,6 @@ namespace MP_GameMode
                     pDevice->EndScene();
             }
         }
-
-        ++Rain::nFrame;
     }
 }
 
@@ -299,9 +365,27 @@ void InitX_GameObjectsMFC()
 {
     auto module = GetModuleHandle(L"X_GameObjectsMFC");
     X_LevelRuntimeCamera::getCamera = (decltype(X_LevelRuntimeCamera::getCamera))GetProcAddress(module, "?getCamera@X_LevelRuntimeCamera@@QAEPAVP_Camera@@XZ");
-    X_LevelRuntimeCamera::roomsToRenderWithSkybox = (decltype(X_LevelRuntimeCamera::roomsToRenderWithSkybox))GetProcAddress(module, "?roomsToRenderWithSkybox@X_LevelRuntimeCamera@@QAE_NXZ");
     X_ParticleSystemImplementation::shGetParticleSystem = safetyhook::create_inline(GetProcAddress(module, "?getParticleSystem@X_ParticleSystemImplementation@@UAEPAVX_ParticleSystem@@PBD0@Z"), X_ParticleSystemImplementation::getParticleSystem);
     X_ParticleSystemImplementation::shFreeParticleSystem = safetyhook::create_inline(GetProcAddress(module, "?freeParticleSystem@X_ParticleSystemImplementation@@UAEXPAVX_ParticleSystem@@@Z"), X_ParticleSystemImplementation::freeParticleSystem);
+}
+
+void InitX_PhysicalSimulationMFC()
+{
+    auto module = GetModuleHandle(L"X_PhysicalSimulationMFC");
+    X_LineSegment::construct = (decltype(X_LineSegment::construct))GetProcAddress(module, "??0X_LineSegment@@QAE@ABV?$M_Vector3Template@M@@0@Z");
+    X_LineSegmentTestResult::construct = (decltype(X_LineSegmentTestResult::construct))GetProcAddress(module, "??0X_LineSegmentTestResult@@QAE@XZ");
+    X_LineSegmentTestResult::hasCollided = (decltype(X_LineSegmentTestResult::hasCollided))GetProcAddress(module, "?hasCollided@X_LineSegmentTestResult@@QBE_NXZ");
+    X_LineSegmentTestResult::getSurfaceMaterialIndex = (decltype(X_LineSegmentTestResult::getSurfaceMaterialIndex))GetProcAddress(module, "?getSurfaceMaterialIndex@X_LineSegmentTestResult@@QBEHXZ");
+    X_LineSegmentTest::findClosestPointOfCollision = (decltype(X_LineSegmentTest::findClosestPointOfCollision))GetProcAddress(module, "?findClosestPointOfCollision@X_LineSegmentTest@@QAEXPAVX_LineSegmentTestResult@@ABVX_LineSegment@@IIPBVX_RigidBody@@2@Z");
+    X_LineSegmentTest::getInstance = (decltype(X_LineSegmentTest::getInstance))GetProcAddress(module, "?getInstance@X_LineSegmentTest@@SIPAV1@XZ");
+}
+
+void InitX_SharedDBMFC()
+{
+    auto module = GetModuleHandle(L"X_SharedDBMFC");
+    X_SharedDB::getSurfaceMaterialContainer = (decltype(X_SharedDB::getSurfaceMaterialContainer))GetProcAddress(module, "?getSurfaceMaterialContainer@X_SharedDB@@QBEPBVX_SharedDBSurfaceMaterialContainer@@XZ");
+    X_SharedDB::isSkyBox = (decltype(X_SharedDB::isSkyBox))GetProcAddress(module, "?isSkyBox@X_SharedDBSurfaceMaterial@@QBE_NXZ");
+    X_SharedDB::getInstance = (decltype(X_SharedDB::getInstance))GetProcAddress(module, "?getInstance@X_SharedDB@@SIPAV1@XZ");
 }
 
 void InitX_ModesMFC()
@@ -324,6 +408,8 @@ extern "C" __declspec(dllexport) void InitializeASI()
         CallbackHandler::RegisterCallback(L"E2_D3D8_DRIVER_MFC.dll", InitE2_D3D8_DRIVER_MFC);
         CallbackHandler::RegisterModuleUnloadCallback(L"E2_D3D8_DRIVER_MFC.dll", []() { P_D3D::ReleaseDevice(); GetDeviceHook.reset(); ResetHook.reset(); FreeModeHook.reset(); });
         CallbackHandler::RegisterCallback(L"X_GameObjectsMFC.dll", InitX_GameObjectsMFC);
+        CallbackHandler::RegisterCallback(L"X_PhysicalSimulationMFC.dll", InitX_PhysicalSimulationMFC);
+        CallbackHandler::RegisterCallback(L"X_SharedDBMFC.dll", InitX_SharedDBMFC);
         CallbackHandler::RegisterCallback(L"X_ModesMFC.dll", InitX_ModesMFC);
         CallbackHandler::RegisterCallback(L"X_HelpersMFC.dll", InitX_HelpersMFC);
     });

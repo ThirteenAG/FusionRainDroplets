@@ -4,9 +4,9 @@
 #include <unordered_map>
 
 // It snows where the levels place snowfall particle systems, snowstorm_*, *_snowfall_* and the
-// others of data\database\particles\particles.txt. Each one is a box the snow falls in, and the
-// camera is in the snow while it is among the falling particles of one of them. The flakes are
-// drawn over the game view once it is rendered, before the HUD.
+// others of data\database\particles\particles.txt. The camera is in the snow while particles of one
+// of them fall close to it and nothing but the sky is above it. The flakes are drawn over the game
+// view once it is rendered, before the HUD.
 
 IDirect3DDevice8* pDevice = nullptr;
 
@@ -14,6 +14,7 @@ namespace P_BaseObject
 {
     // Points are transformed as p * M by three rows of axes, then the position
     constexpr ptrdiff_t OBJECT_TO_WORLD = 0x5C;
+    constexpr ptrdiff_t SCENE = 0xE8; // P_Scene*, null while it isn't in one
 
     void(__fastcall* calculateObjectToWorldMatrix)(void* _this, void* edx) = nullptr;
 
@@ -24,11 +25,129 @@ namespace P_BaseObject
     }
 }
 
+RwV3d Transform(const RwV3d& v, const float(&m)[4][3])
+{
+    return
+    {
+        v.x * m[0][0] + v.y * m[1][0] + v.z * m[2][0] + m[3][0],
+        v.x * m[0][1] + v.y * m[1][1] + v.z * m[2][1] + m[3][1],
+        v.x * m[0][2] + v.y * m[1][2] + v.z * m[2][2] + m[3][2],
+    };
+}
+
+// Back from the space the matrix leads to
+RwV3d TransformBack(const RwV3d& v, const float(&m)[4][3])
+{
+    float x = v.x - m[3][0], y = v.y - m[3][1], z = v.z - m[3][2];
+    return
+    {
+        x * m[0][0] + y * m[0][1] + z * m[0][2],
+        x * m[1][0] + y * m[1][1] + z * m[1][2],
+        x * m[2][0] + y * m[2][1] + z * m[2][2],
+    };
+}
+
 namespace X_LevelRuntimeCamera
 {
-    constexpr ptrdiff_t CAMERA = 0x132; // P_Camera, what X_LevelRuntimeCamera::getCamera returns
+    constexpr ptrdiff_t TRANSFORM = 0x30; // in the space of the room it is in, laid out like P_BaseObject's
+    constexpr ptrdiff_t ROOM = 0x60;      // X_LevelRuntimeRoom*
+}
 
-    bool(__fastcall* roomsToRenderWithSkybox)(void* _this, void* edx) = nullptr;
+// A level is a set of closed rooms joined by exits, each with a collision tree of its own. The sky is
+// a surface of the outdoor rooms like their walls, with a material that shows the skybox. Every room has
+// a space of its own.
+namespace Level
+{
+    struct Collision
+    {
+        RwV3d Normal;
+        RwV3d Position;
+        void* pHalfSpace;
+        uint32_t unknown[2];
+        uint8_t* pPolygon;
+    };
+
+    enum
+    {
+        // X_LevelRuntimeRoom
+        ROOM_CONTAINER = 0x04,      // X_LevelRuntimeRoomContainer*
+        ROOM_DB = 0x08,             // X_LevelDBImportRoom*
+        ROOM_EXITS = 0x10,          // vector of X_LevelDBExit*, its end follows
+        ROOM_UP = 0x50,             // up of the world in the space of the room
+
+        CONTAINER_ROOMS = 0x08,     // array of X_LevelRuntimeRoom*
+
+        // X_LevelDBImportRoom
+        DB_ROOM_INDEX = 0x184,
+        DB_ROOM_COLLISION = 0x188,  // X_LevelDBImportBSP*
+
+        // X_LevelDBExit
+        EXIT_TRANSFORMATION = 0x24, // to the space of the room it leads to
+        EXIT_DESTINATION = 0x80,    // X_LevelDBImportRoom*
+
+        POLYGON_MATERIAL = 0x40,
+        MATERIAL_IS_SKYBOX = 0x29,
+    };
+
+    // X_LevelDBImportBSP::findSphereCollision, 0 when nothing is in the way
+    int(__fastcall* findSphereCollision)(void* pTree, void* edx, Collision* pCollision, const RwV3d* pFrom, const RwV3d* pTo, float fRadius, const uint32_t* pMask, int nFlags) = nullptr;
+
+    // X_LevelRuntimeObjectBase::isLineInExit
+    bool(__fastcall* isLineInExit)(const RwV3d* pFrom, const RwV3d* pTo, void* pExit) = nullptr;
+
+    // The first surface on a line that starts in a room, followed through the exits it leaves by
+    uint8_t* FindPolygon(uint8_t* pRoom, RwV3d from, RwV3d to, int nExits = 0)
+    {
+        constexpr float RADIUS = 0.01f;
+        constexpr uint32_t EVERYTHING = 0xFFFFFFFF;
+        constexpr int MAX_EXITS = 16;
+
+        auto pDBRoom = *(uint8_t**)(pRoom + ROOM_DB);
+        Collision collision = {};
+        uint8_t* pPolygon = nullptr;
+        if (findSphereCollision(*(void**)(pDBRoom + DB_ROOM_COLLISION), nullptr, &collision, &from, &to, RADIUS, &EVERYTHING, 0))
+        {
+            pPolygon = collision.pPolygon;
+            to = collision.Position;
+        }
+
+        if (nExits < MAX_EXITS)
+        {
+            for (auto ppExit = *(uint8_t***)(pRoom + ROOM_EXITS); ppExit != *(uint8_t***)(pRoom + ROOM_EXITS + sizeof(void*)); ++ppExit)
+            {
+                if (!isLineInExit(&from, &to, *ppExit))
+                    continue;
+
+                auto& transformation = *(const float(*)[4][3])(*ppExit + EXIT_TRANSFORMATION);
+                auto pDestination = *(uint8_t**)(*ppExit + EXIT_DESTINATION);
+                auto ppRooms = *(uint8_t***)(*(uint8_t**)(pRoom + ROOM_CONTAINER) + CONTAINER_ROOMS);
+                auto pNextRoom = ppRooms[*(int*)(pDestination + DB_ROOM_INDEX)];
+                if (auto pNextPolygon = FindPolygon(pNextRoom, Transform(from, transformation), Transform(to, transformation), nExits + 1))
+                    return pNextPolygon;
+            }
+        }
+        return pPolygon;
+    }
+
+    // Whether the sky is right above the camera, not a roof, a ceiling or a bridge
+    bool IsUnderSky(uint8_t* pLevelCamera)
+    {
+        constexpr float HEIGHT = 500.0f;
+        constexpr DWORD INTERVAL = 200;
+
+        static bool bUnderSky = false;
+        static DWORD nLastCheck = GetTickCount() - INTERVAL;
+        if (GetTickCount() - nLastCheck < INTERVAL)
+            return bUnderSky;
+        nLastCheck = GetTickCount();
+
+        auto pRoom = *(uint8_t**)(pLevelCamera + X_LevelRuntimeCamera::ROOM);
+        auto& transform = *(const float(*)[4][3])(pLevelCamera + X_LevelRuntimeCamera::TRANSFORM);
+        RwV3d from = { transform[3][0], transform[3][1], transform[3][2] };
+        auto& up = *(const RwV3d*)(pRoom + ROOM_UP);
+        auto pPolygon = FindPolygon(pRoom, from, { from.x + up.x * HEIGHT, from.y + up.y * HEIGHT, from.z + up.z * HEIGHT });
+        return bUnderSky = pPolygon && *(*(uint8_t**)(pPolygon + POLYGON_MATERIAL) + MATERIAL_IS_SKYBOX);
+    }
 }
 
 namespace Snow
@@ -37,13 +156,17 @@ namespace Snow
     struct Volume
     {
         float fIntensity;
-        RwV3d Min;         // of its particles as of its last update
-        RwV3d Max;
-        uint32_t nUpdate;  // frame of that update
+        RwV3d Camera;    // in the space of the system
+        DWORD nRendered; // when it was last in a scene the game renders
+        DWORD nNear;     // when one of its particles was last close to the camera
     };
 
+    // The flakes of thin snowfall are far apart: with a shorter reach or time it would come and go
+    constexpr float NEAR_DISTANCE = 8.0f;
+    constexpr DWORD NEAR_TIME = 1500;
+    constexpr DWORD RENDERED_TIME = 400;
+
     std::unordered_map<uint8_t*, Volume> Volumes;
-    uint32_t nFrame = 0;
 
     // How hard it snows in a particle system, 0 for the ones that aren't snow falling, like the
     // snow the cars of the tenements throw up
@@ -62,58 +185,85 @@ namespace Snow
 
     void Track(uint8_t* pSystem, float fIntensity)
     {
-        Volumes[pSystem] = { fIntensity, { FLT_MAX, FLT_MAX, FLT_MAX }, { -FLT_MAX, -FLT_MAX, -FLT_MAX }, nFrame - 1000 };
+        Volumes[pSystem] = { fIntensity, {}, GetTickCount() - NEAR_TIME, GetTickCount() - NEAR_TIME };
     }
 
     // How hard it snows at the camera
-    float GetIntensityAt(const RwV3d& camera)
+    float GetIntensityAtCamera()
     {
         float fIntensity = 0.0f;
         for (auto& [pSystem, volume] : Volumes)
         {
-            // particle systems out of sight stop updating, the camera isn't among their particles
-            if (nFrame - volume.nUpdate > 30)
-                continue;
-
-            if (camera.x >= volume.Min.x && camera.x <= volume.Max.x && camera.y >= volume.Min.y && camera.y <= volume.Max.y && camera.z >= volume.Min.z && camera.z <= volume.Max.z)
+            if (GetTickCount() - volume.nNear < NEAR_TIME)
                 fIntensity = (std::max)(fIntensity, volume.fIntensity);
         }
         return fIntensity;
     }
 }
 
+namespace P_Scene
+{
+    // The rooms in sight are rendered in scenes of their own, with their objects moved to the space of the
+    // room the camera is in, where the camera is too
+    SafetyHookInline shRender = {};
+    void __fastcall render(uint8_t* _this, void* edx, uint8_t* pCamera)
+    {
+        if (WaterDrops::bEnabled)
+        {
+            for (auto& [pSystem, volume] : Snow::Volumes)
+            {
+                if (*(uint8_t**)(pSystem + P_BaseObject::SCENE) != _this)
+                    continue;
+
+                auto& camera = P_BaseObject::GetObjectToWorld(pCamera);
+                volume.Camera = TransformBack({ camera[3][0], camera[3][1], camera[3][2] }, P_BaseObject::GetObjectToWorld(pSystem));
+                volume.nRendered = GetTickCount();
+            }
+        }
+        shRender.unsafe_fastcall(_this, edx, pCamera);
+    }
+}
+
 namespace P_ParticleSystemBase
 {
     // Every update of a particle system hands its living particles over to be drawn, between
-    // beginParticleDump and endParticleDump, with addParticle
+    // beginParticleDump and endParticleDump, with addParticle. They are in the space of the room the
+    // system is in, and so is the system itself until the room is rendered.
     uint8_t* pDumping = nullptr;
     Snow::Volume* pDumpingVolume = nullptr;
+    RwV3d Camera = {};
 
     SafetyHookInline shBeginParticleDump = {};
     void __fastcall beginParticleDump(uint8_t* _this, void* edx)
     {
         shBeginParticleDump.unsafe_fastcall(_this, edx);
 
+        pDumping = nullptr;
+        if (!WaterDrops::bEnabled)
+            return;
+
         auto it = Snow::Volumes.find(_this);
-        pDumping = it != Snow::Volumes.end() ? _this : nullptr;
-        pDumpingVolume = pDumping ? &it->second : nullptr;
-        if (pDumpingVolume)
+        if (it != Snow::Volumes.end() && GetTickCount() - it->second.nRendered < Snow::RENDERED_TIME)
         {
-            pDumpingVolume->Min = { FLT_MAX, FLT_MAX, FLT_MAX };
-            pDumpingVolume->Max = { -FLT_MAX, -FLT_MAX, -FLT_MAX };
-            pDumpingVolume->nUpdate = Snow::nFrame;
+            pDumping = _this;
+            pDumpingVolume = &it->second;
+            Camera = Transform(pDumpingVolume->Camera, P_BaseObject::GetObjectToWorld(_this));
         }
     }
 
-    // P_ParticleBuffer::ParticleData starts with the position, which the snow has in the world
+    // P_ParticleBuffer::ParticleData starts with the position
     SafetyHookInline shAddParticle = {};
     void __fastcall addParticle(uint8_t* _this, void* edx, const float* pParticle)
     {
         if (_this == pDumping)
         {
-            auto& volume = *pDumpingVolume;
-            volume.Min = { (std::min)(volume.Min.x, pParticle[0]), (std::min)(volume.Min.y, pParticle[1]), (std::min)(volume.Min.z, pParticle[2]) };
-            volume.Max = { (std::max)(volume.Max.x, pParticle[0]), (std::max)(volume.Max.y, pParticle[1]), (std::max)(volume.Max.z, pParticle[2]) };
+            RwV3d distance = { pParticle[0] - Camera.x, pParticle[1] - Camera.y, pParticle[2] - Camera.z };
+            if (RwV3dDotProduct(&distance, &distance) < Snow::NEAR_DISTANCE * Snow::NEAR_DISTANCE)
+            {
+                // one is enough
+                pDumpingVolume->nNear = GetTickCount();
+                pDumping = nullptr;
+            }
         }
         shAddParticle.unsafe_fastcall(_this, edx, pParticle);
     }
@@ -189,23 +339,25 @@ namespace MaxPayne_GameMode
         auto pLevelCamera = *(uint8_t**)(_this + LEVEL_RUNTIME_CAMERA);
         if (bReady && *(_this + VIEW_RENDERED) && pLevelCamera)
         {
-            auto& camera = P_BaseObject::GetObjectToWorld(pLevelCamera + X_LevelRuntimeCamera::CAMERA);
-            RwV3d pos = { camera[3][0], camera[3][1], camera[3][2] };
+            auto& camera = *(const float(*)[4][3])(pLevelCamera + X_LevelRuntimeCamera::TRANSFORM);
 
             WaterDrops::right = ToEffect(camera[0], -1.0f);
             WaterDrops::up = ToEffect(camera[1]);
             WaterDrops::at = ToEffect(camera[2]);
             WaterDrops::pos = ToEffect(camera[3]);
 
-            // cuts of the camera don't sweep the flakes away
+            // cuts of the camera and the change of space from room to room don't sweep the flakes away
+            static uint8_t* pLastRoom = nullptr;
+            auto pRoom = *(uint8_t**)(pLevelCamera + X_LevelRuntimeCamera::ROOM);
             RwV3d move;
             RwV3dSub(&move, &WaterDrops::pos, &WaterDrops::ms_lastPos);
-            if (RwV3dDotProduct(&move, &move) > 3.0f * 3.0f)
+            if (pRoom != pLastRoom || RwV3dDotProduct(&move, &move) > 3.0f * 3.0f)
                 WaterDrops::ms_lastPos = WaterDrops::pos;
+            pLastRoom = pRoom;
 
-            // indoors, where no room in sight has the sky, a snow box reaching in doesn't count
-            bool bOutdoors = X_LevelRuntimeCamera::roomsToRenderWithSkybox(pLevelCamera, nullptr);
-            WaterDrops::ms_rainIntensity = bOutdoors ? Snow::GetIntensityAt(pos) : 0.0f;
+            // the snow can be close on the other side of a window or a roof
+            float fIntensity = WaterDrops::bEnabled ? Snow::GetIntensityAtCamera() : 0.0f;
+            WaterDrops::ms_rainIntensity = fIntensity > 0.0f && Level::IsUnderSky(pLevelCamera) ? fIntensity : 0.0f;
 
             // the flakes follow the time of the game, so they stop with it and slow down in bullet time
             fTimeStep = *(float*)(_this + RELATIVE_TIME);
@@ -225,8 +377,6 @@ namespace MaxPayne_GameMode
                     pDevice->EndScene();
             }
         }
-
-        ++Snow::nFrame;
     }
 }
 
@@ -241,8 +391,11 @@ void Init()
     auto pattern = hook::pattern(RenderModePattern);
     MaxPayne_GameMode::shRenderMode = safetyhook::create_inline(pattern.get_first(), MaxPayne_GameMode::renderMode); //0x44EC60
 
-    pattern = hook::pattern("56 57 8B F1 33 FF 8B 86 EC 05 00 00 85 C0 74 28 8B 8E F0 05 00 00 2B C8 C1 F9 02 3B F9 73 19 8B D0 8B 04 BA 8B 48 6C E8");
-    X_LevelRuntimeCamera::roomsToRenderWithSkybox = (decltype(X_LevelRuntimeCamera::roomsToRenderWithSkybox))pattern.get_first(); //0x67A9B0
+    pattern = hook::pattern("8B 44 24 14 53 56 8B F1 8B 08 33 C0 89 4E 24 A3");
+    Level::findSphereCollision = (decltype(Level::findSphereCollision))pattern.get_first(); //0x5C05F0
+
+    pattern = hook::pattern("55 8B EC 83 EC 3C 89 55 F4 8B 02 89 4D F8 8B 4A 04 8B 52 08");
+    Level::isLineInExit = (decltype(Level::isLineInExit))pattern.get_first(); //0x643A40
 
     pattern = hook::pattern("6A FF 68 ? ? ? ? 64 A1 00 00 00 00 50 64 89 25 00 00 00 00 83 EC 0C 53 55 56 57 68 ? ? ? ? 8D 4C 24 14 FF 15 ? ? ? ? 8A 0D");
     X_ParticleSystemImplementation::shGetParticleSystem = safetyhook::create_inline(pattern.get_first(), X_ParticleSystemImplementation::getParticleSystem); //0x673530
@@ -298,6 +451,7 @@ void InitE2MFC()
 {
     auto e2mfc = GetModuleHandle(L"e2mfc");
     P_BaseObject::calculateObjectToWorldMatrix = (decltype(P_BaseObject::calculateObjectToWorldMatrix))GetProcAddress(e2mfc, "?calculateObjectToWorldMatrix@P_BaseObject@@IAEXXZ");
+    P_Scene::shRender = safetyhook::create_inline(GetProcAddress(e2mfc, "?render@P_Scene@@QAEXPAVP_Camera@@@Z"), P_Scene::render);
     P_ParticleSystemBase::shBeginParticleDump = safetyhook::create_inline(GetProcAddress(e2mfc, "?beginParticleDump@P_ParticleSystemBase@@QAEXXZ"), P_ParticleSystemBase::beginParticleDump);
     P_ParticleSystemBase::shAddParticle = safetyhook::create_inline(GetProcAddress(e2mfc, "?addParticle@P_ParticleSystemBase@@QAEXABUParticleData@P_ParticleBuffer@@@Z"), P_ParticleSystemBase::addParticle);
     P_ParticleSystemBase::shDestructor = safetyhook::create_inline(GetProcAddress(e2mfc, "??1P_ParticleSystemBase@@UAE@XZ"), P_ParticleSystemBase::destructor);
