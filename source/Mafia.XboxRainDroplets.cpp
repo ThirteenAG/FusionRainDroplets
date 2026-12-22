@@ -1,7 +1,6 @@
 // Direct3D 8, the API this game uses
 #define XRD_ENABLE_D3D8
 #include "xrd/xrd.h"
-#include <set>
 
 // The engine of the game: LS3DF.dll, or LSV10.dll and LSV11.dll where an install
 // keeps several versions of the game next to each other.
@@ -23,12 +22,11 @@ void Init()
 
     WaterDrops::ms_StaticRain = true;
     WaterDrops::ms_rainIntensity = 0.0f;
-    static std::set<uint32_t> m;
 
-    // The menus that are open: 1.1 and 1.2 count their windows, 1.0 runs every
-    // menu in a loop of its own, which is counted on the way in and out.
+    // Every menu runs in a loop of its own until it closes, which is counted on the
+    // way in and out. The windows themselves say nothing: some stay allocated for
+    // the whole ride.
     static uint32_t nMenuLoops = 0;
-    static uint32_t* pMenuWindows = &nMenuLoops;
 
     auto pattern = hook::pattern("25 00 C0 02 00 0C 01 A3");
     if (!pattern.empty()) // 1.0
@@ -53,7 +51,28 @@ void Init()
         }; injector::MakeInline<MenuLoopLeave>(pattern.get_first(0), pattern.get_first(7));
     }
     else // 1.1 and 1.2
-        pMenuWindows = *hook::pattern("A3 ? ? ? ? 8B C6 5E 83 C4 14 C3").get_first<uint32_t*>(1);
+    {
+        pattern = hook::pattern("89 35 ? ? ? ? 3B C5 0F 85 ? ? ? ? 53 57");
+        static auto pActiveMenu = *pattern.get_first<uint32_t*>(2);
+        struct MenuLoopEnter
+        {
+            void operator()(injector::reg_pack& regs)
+            {
+                *pActiveMenu = regs.esi;
+                nMenuLoops++;
+            }
+        }; injector::MakeInline<MenuLoopEnter>(pattern.get_first(0), pattern.get_first(6));
+
+        pattern = hook::pattern("C7 05 ? ? ? ? 00 00 00 00 85 C0 74 42 8B 15");
+        struct MenuLoopLeave
+        {
+            void operator()(injector::reg_pack& regs)
+            {
+                *pActiveMenu = 0;
+                nMenuLoops--;
+            }
+        }; injector::MakeInline<MenuLoopLeave>(pattern.get_first(0), pattern.get_first(10));
+    }
 
     static auto hEngine = GetLS3DF();
 
@@ -69,10 +88,10 @@ void Init()
             *byte_101C4D14 = 1;
             auto pDevice = **(LPDIRECT3DDEVICE8**)pDev;
             Xrd::Init(XRD_DEVICE_RENDERER, pDevice);
+            WaterDrops::bMenuOpen = nMenuLoops != 0;
             WaterDrops::Process();
             WaterDrops::Render();
             WaterDrops::ms_rainIntensity = 0.0f;
-            WaterDrops::isPaused = false;
         }
     }; injector::MakeInline<RainDropletsHook>(pattern.get_first(0), pattern.get_first(7));
 
@@ -87,31 +106,38 @@ void Init()
         }
     }; injector::MakeInline<ResetHook>(pattern.get_first(0));
 
+    // The scene is closed for the next one, which starts with a dry lens
+    pattern = hook::pattern(hEngine, "8B 86 10 02 00 00 81 88 D0 01 00 00 00 08 00 00 8B 8E");
+    struct SceneClose
+    {
+        void operator()(injector::reg_pack& regs)
+        {
+            regs.eax = *(uint32_t*)(regs.esi + 0x210);
+            WaterDrops::Clear();
+        }
+    }; injector::MakeInline<SceneClose>(pattern.get_first(0), pattern.get_first(6));
+
+    pattern = hook::pattern(hEngine, "8B 0D ? ? ? ? A3 ? ? ? ? C7 05 ? ? ? ? 00 00 00 00 D9 81 58 01 00 00");
+    static auto pCamera = *pattern.get_first<uint32_t*>(2);
+
+    // The scene draws its rain here, and only while it rains and the open air is in
+    // view. A room keeps the lens dry, even with the rain visible through a window.
     pattern = hook::pattern(hEngine, "8B B3 ? ? ? ? 8B 83 ? ? ? ? 3B F0");
     struct WeatherCheck
     {
         void operator()(injector::reg_pack& regs)
         {
             regs.esi = *(uint32_t*)(regs.ebx + 0x2A4);
-            if (!m.empty())
-            {
-                WaterDrops::ms_rainIntensity = *(float*)(*m.begin() + 0x1E8);
-                WaterDrops::isPaused = *pMenuWindows != 0;
-            }
+
+            constexpr float fFullRain = 1000.0f; // streaks of rain the game draws unless a mission asks for another number
+            auto nStreaks = *(int32_t*)(regs.ebx + 0x2C0);
+            auto outdoorSector = *(uint32_t*)(regs.ebx + 0x210);
+            auto cameraSector = *(uint32_t*)(*pCamera + 0x3F8);
+
+            if (cameraSector == outdoorSector)
+                WaterDrops::ms_rainIntensity = (std::min)(nStreaks / fFullRain, 1.0f);
         }
     }; injector::MakeInline<WeatherCheck>(pattern.get_first(0), pattern.get_first(6));
-
-    pattern = hook::pattern(hEngine, "D9 99 ? ? ? ? A1 ? ? ? ? 3B C8");
-    struct RainCheckFSTP
-    {
-        void operator()(injector::reg_pack& regs)
-        {
-            float f = 0.0f;
-            _asm {fstp dword ptr[f]}
-            *(float*)(regs.ecx + 0x1E8) = f;
-            m.emplace(regs.ecx);
-        }
-    }; injector::MakeInline<RainCheckFSTP>(pattern.get_first(0), pattern.get_first(6));
 
     pattern = hook::pattern("8B 4E 40 8B 56 44 8D 46 40");
     struct Cam
