@@ -20,4 +20,5 @@ Used Xbox Rain Droplets before? Delete the old `MaxPayne2.XboxRainDroplets.asi`:
 
 ## Notes
 
+- The drops land on the camera outdoors, in the rain. Indoors and under a roof the camera stays dry.
 - Change the settings on [fusionfix.io](https://fusionfix.io) or in FusionFixHub; changes apply while the game runs. They are stored in the `.cfg` next to the plugin.

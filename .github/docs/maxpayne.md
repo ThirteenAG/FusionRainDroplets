@@ -18,6 +18,6 @@ Used Xbox Rain Droplets before? Delete the old `MaxPayne.XboxRainDroplets.asi`: 
 
 ## Notes
 
-- The game has no rain: the flakes land on the camera outdoors, in the snowfall of the levels. Indoors the camera stays dry.
+- The game has no rain: the flakes land on the camera outdoors, in the snowfall of the levels. Indoors and under a roof the camera stays dry.
 - The flakes follow the time of the game: they stop while it is paused and slow down in bullet time.
 - Change the settings on [fusionfix.io](https://fusionfix.io) or in FusionFixHub; changes apply while the game runs. They are stored in the `.cfg` next to the plugin.
