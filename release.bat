@@ -52,6 +52,7 @@ Mafia3DE.FusionRainDroplets
 WatchDogs.FusionRainDroplets
 WatchDogs2.FusionRainDroplets
 WatchDogsLegion.FusionRainDroplets
+SleepingDogs.FusionRainDroplets
 ) do (
     7za a -tzip ".\bin\%%x.zip" ".\bin\%%x.asi"
 )
