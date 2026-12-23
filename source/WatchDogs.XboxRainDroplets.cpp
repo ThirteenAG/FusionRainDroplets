@@ -152,10 +152,13 @@ static void UpdateDroplets()
     }
     rain = std::isfinite(rain) ? std::clamp(rain, 0.0f, 1.0f) : 0.0f;
 
-    // The camera is only looked at while it rains
-    const float* m = rain > 0.0f ? Terminal::CameraMatrix() : nullptr;
+    // The camera is only looked at while it rains, in the weather or by the settings. Without a camera there is no
+    // world, and the settings bring no drops onto the menus.
+    const bool forced = WaterDrops::bEnabled && WaterDrops::bForceRain;
+    const float* m = rain > 0.0f || forced ? Terminal::CameraMatrix() : nullptr;
     if (!m)
     {
+        WaterDrops::isPaused |= forced;
         WaterDrops::ms_rainIntensity = 0.0f;
         return;
     }
@@ -346,7 +349,8 @@ void Init()
     {
         UpdateDroplets();
         Frame::drawn = false;
-        const bool active = WaterDrops::ms_rainIntensity > 0.0f || WaterDrops::ms_numDrops > 0 || WaterDrops::ms_numDropsMoving > 0;
+        const bool active = WaterDrops::ms_rainIntensity > 0.0f || (WaterDrops::bEnabled && WaterDrops::bForceRain) || WaterDrops::ms_settingsChanged ||
+            WaterDrops::ms_numDrops > 0 || WaterDrops::ms_numDropsMoving > 0;
         if (Frame::immediate)
             Frame::Attach(active);
         if (!active)

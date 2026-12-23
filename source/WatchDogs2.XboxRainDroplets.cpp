@@ -67,7 +67,7 @@ namespace Frame
     // deferred contexts that have drawn the world into the back buffer since they last finished a list
     std::unordered_set<ID3D11DeviceContext*> sceneContexts;
     std::unordered_set<ID3D11CommandList*> sceneLists;
-    // Nothing is looked at while there is neither rain nor a drop
+    // Nothing is looked at while there is neither rain, of the game or of the settings, nor a drop
     std::atomic<bool> active = false;
 
     SafetyHookInline setRenderTargets = {};
@@ -246,7 +246,8 @@ void Init()
         auto swapChain = reinterpret_cast<IDXGISwapChain*>(ctx.rcx);
         {
             std::lock_guard lock(Rain::mutex);
-            Frame::active = Rain::intensity > 0.0f || WaterDrops::ms_numDrops > 0 || WaterDrops::ms_numDropsMoving > 0;
+            Frame::active = Rain::intensity > 0.0f || (WaterDrops::bEnabled && WaterDrops::bForceRain) || WaterDrops::ms_settingsChanged ||
+                WaterDrops::ms_numDrops > 0 || WaterDrops::ms_numDropsMoving > 0;
         }
         if (!Frame::active)
             return;
