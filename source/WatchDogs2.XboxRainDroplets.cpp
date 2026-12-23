@@ -181,7 +181,7 @@ void Frame::DrawAfterScene()
 
 void Init()
 {
-    WaterDrops::ReadSettings(true);
+    WaterDrops::ReadSettings();
     WaterDrops::ms_rainIntensity = 0.0f;
 
     // CRainManager::Update: the rain of the frame, out of the parameters the renderer has from the weather

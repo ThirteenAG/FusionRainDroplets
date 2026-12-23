@@ -312,7 +312,7 @@ namespace Frame
 
 void Init()
 {
-    WaterDrops::ReadSettings(true);
+    WaterDrops::ReadSettings();
     WaterDrops::ms_rainIntensity = 0.0f;
 
     // CEnvironmentManager::IsEnabled
