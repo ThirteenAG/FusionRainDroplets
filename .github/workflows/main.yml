@@ -266,6 +266,15 @@ jobs:
           title: "Watch Dogs: Legion"
           bodyFile: .github/docs/watchdogslegion.md
           artifacts: bin/WatchDogsLegion.FusionRainDroplets.zip
+      - name: SleepingDogs.FusionRainDroplets
+        uses: ./.github/workflows/release_tag
+        if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          tag: sleepingdogs
+          title: "Sleeping Dogs Definitive Edition"
+          bodyFile: .github/docs/sleepingdogs.md
+          artifacts: bin/SleepingDogs.FusionRainDroplets.zip
       - name: FarCry.FusionRainDroplets
         uses: ./.github/workflows/release_tag
         if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
