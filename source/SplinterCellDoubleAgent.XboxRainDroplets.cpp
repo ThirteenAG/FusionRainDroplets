@@ -127,6 +127,10 @@ int __fastcall ULevel__Tick(void* uLevel, void* edx, int a2, float a3)
     TimeStep = a3;
     WaterDrops::fTimeStep = &TimeStep;
 
+    // The controller that ticks in here can be gone before the next tick, a level may be loaded in between
+    gCurrentPlayerController = 0;
+    const int result = shULevel__Tick.unsafe_fastcall<int>(uLevel, edx, a2, a3);
+
     if (gCurrentPlayerController)
     {
         auto curCam = (CameraData*)(gCurrentPlayerController + 0x408);
@@ -194,7 +198,7 @@ int __fastcall ULevel__Tick(void* uLevel, void* edx, int a2, float a3)
         }
     }
     gCurrentPlayerController = 0;
-    return shULevel__Tick.unsafe_fastcall<int>(uLevel, edx, a2, a3);
+    return result;
 }
 
 SafetyHookInline shAPlayerController__Tick = {};
