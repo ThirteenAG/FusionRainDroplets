@@ -187,7 +187,7 @@ Every game has a release of its own: click its name for the download and the ins
 <tbody>
 <tr>
 <td align="center" valign="middle"><a href="https://github.com/ThirteenAG/FusionRainDroplets/releases/tag/maxpayne">Max Payne</a></td>
-<td align="center" valign="middle"></td>
+<td align="center" valign="middle"><img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/MaxPayne.FusionRainDroplets/MAIN.Enabled.1.full.webp" width="320" alt="Max Payne"></td>
 </tr>
 <tr>
 <td align="center" valign="middle"><a href="https://github.com/ThirteenAG/FusionRainDroplets/releases/tag/maxpayne2">Max Payne 2: The Fall of Max Payne</a></td>
@@ -236,7 +236,7 @@ Every game has a release of its own: click its name for the download and the ins
 </tr>
 <tr>
 <td align="center" valign="middle"><a href="https://github.com/ThirteenAG/FusionRainDroplets/releases/tag/truecrimesola">True Crime: Streets of LA</a></td>
-<td align="center" valign="middle"></td>
+<td align="center" valign="middle"><img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/TrueCrimeStreetsofLA.FusionRainDroplets/MAIN.Enabled.1.full.webp" width="320" alt="True Crime: Streets of LA"></td>
 </tr>
 <tr>
 <td align="center" valign="middle"><a href="https://github.com/ThirteenAG/FusionRainDroplets/releases/tag/kingkong">King Kong - Gamers Edition</a></td>
@@ -272,7 +272,7 @@ Every game has a release of its own: click its name for the download and the ins
 </tr>
 <tr>
 <td align="center" valign="middle"><a href="https://github.com/ThirteenAG/FusionRainDroplets/releases/tag/sleepingdogs">Sleeping Dogs: Definitive Edition</a></td>
-<td align="center" valign="middle"></td>
+<td align="center" valign="middle"><img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/SleepingDogs.FusionRainDroplets/MAIN.Enabled.1.full.webp" width="320" alt="Sleeping Dogs: Definitive Edition"></td>
 </tr>
 <tr>
 <td align="center" valign="middle"><a href="https://github.com/ThirteenAG/FusionRainDroplets/releases/tag/farcry">Far Cry</a></td>
@@ -285,22 +285,6 @@ Every game has a release of its own: click its name for the download and the ins
 </tr>
 </tbody>
 </table>
-
----
-
-## Videos
-
-<div align="center">
-
-<a href="https://www.youtube.com/watch?v=IiEXixRWUMU" target="_blank"><img src="https://i.imgur.com/MyQAw7fm.png" width="49%" alt="GTA IV"></a> <a href="https://www.youtube.com/watch?v=eREh5a8Q9Ds" target="_blank"><img src="https://img.youtube.com/vi/eREh5a8Q9Ds/mqdefault.jpg" width="49%" alt="PPSSPP"></a>
-<a href="https://www.youtube.com/watch?v=3qz5W3WlUeY" target="_blank"><img src="https://img.youtube.com/vi/3qz5W3WlUeY/mqdefault.jpg" width="49%" alt="PCSX2F"></a> <a href="https://www.youtube.com/watch?v=V775PEoMBqs" target="_blank"><img src="https://i.imgur.com/Ctz0mtMm.png" width="49%" alt="Max Payne 3"></a>
-<a href="https://www.youtube.com/watch?v=gi6irfmdPeo" target="_blank"><img src="https://img.youtube.com/vi/gi6irfmdPeo/mqdefault.jpg" width="49%" alt="Mafia"></a> <a href="https://www.youtube.com/watch?v=ON5Yk_uU8DM" target="_blank"><img src="https://img.youtube.com/vi/ON5Yk_uU8DM/mqdefault.jpg" width="49%" alt="Scarface"></a>
-<a href="https://www.youtube.com/watch?v=cYIWDEPzQqg" target="_blank"><img src="https://img.youtube.com/vi/cYIWDEPzQqg/mqdefault.jpg" width="49%" alt="Need for Speed: Carbon"></a> <a href="https://www.youtube.com/watch?v=OzSkx2Bg3gM" target="_blank"><img src="https://img.youtube.com/vi/OzSkx2Bg3gM/mqdefault.jpg" width="49%" alt="Need for Speed: Most Wanted"></a>
-<a href="https://www.youtube.com/watch?v=wq_fnN0CLws" target="_blank"><img src="https://img.youtube.com/vi/wq_fnN0CLws/mqdefault.jpg" width="49%" alt="Need for Speed: Underground 2"></a> <a href="https://www.youtube.com/watch?v=--9j9SPCfKQ" target="_blank"><img src="https://img.youtube.com/vi/--9j9SPCfKQ/mqdefault.jpg" width="49%" alt="Driver: Parallel Lines"></a>
-<a href="https://www.youtube.com/watch?v=QR8ejG2Fjak" target="_blank"><img src="https://img.youtube.com/vi/QR8ejG2Fjak/mqdefault.jpg" width="49%" alt="Driv3r"></a> <a href="https://www.youtube.com/watch?v=1ll6uchi8fQ" target="_blank"><img src="https://img.youtube.com/vi/1ll6uchi8fQ/mqdefault.jpg" width="49%" alt="Manhunt"></a>
-<a href="https://www.youtube.com/watch?v=wodoq5-YPYc" target="_blank"><img src="https://img.youtube.com/vi/wodoq5-YPYc/mqdefault.jpg" width="49%" alt="Max Payne 2"></a>
-
-</div>
 
 ---
 
