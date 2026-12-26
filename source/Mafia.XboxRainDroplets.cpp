@@ -76,6 +76,13 @@ void Init()
 
     static auto hEngine = GetLS3DF();
 
+    // The camera and weather can still be drawn without a tick of the world.
+    static bool worldAdvanced = false;
+    static auto worldTick = safetyhook::create_mid(hook::get_pattern("8B 4E 28 8B 5C 24 14 85 C9 74 06 53 E8 ? ? ? ? 8B 46 10"), [](SafetyHookContext& regs)
+    {
+        worldAdvanced = *reinterpret_cast<uint32_t*>(regs.esp + 0x14) != 0;
+    });
+
     pattern = hook::pattern(hEngine, "A1 ? ? ? ? 51 51 6A 00 89 0D ? ? ? ? 8B 10 50 FF 92 FC 00 00 00");
     static auto pDev = pattern.get_first(1);
 
@@ -88,9 +95,11 @@ void Init()
             *byte_101C4D14 = 1;
             auto pDevice = **(LPDIRECT3DDEVICE8**)pDev;
             Xrd::Init(XRD_DEVICE_RENDERER, pDevice);
-            WaterDrops::bMenuOpen = nMenuLoops != 0;
+            WaterDrops::isPaused = nMenuLoops != 0 || !worldAdvanced;
+            worldAdvanced = false;
             WaterDrops::Process();
-            WaterDrops::Render();
+            if (!nMenuLoops)
+                WaterDrops::Render();
             WaterDrops::ms_rainIntensity = 0.0f;
         }
     }; injector::MakeInline<RainDropletsHook>(pattern.get_first(0), pattern.get_first(7));
@@ -178,6 +187,8 @@ void Init()
         void operator()(injector::reg_pack& regs)
         {
             *(float*)(regs.esp + 0x24) = 1.0f;
+            if (nMenuLoops || !worldAdvanced)
+                return;
             RwV3d vec = *(RwV3d*)(regs.esp + 0x30);
             RwV3d prt_pos = { vec.z, vec.x, vec.y };
             RwV3d dist;
@@ -196,7 +207,8 @@ void Init()
             float f2 = *(float*)(regs.esi + 0x30);
             _asm {fld  dword ptr[f1]}
             _asm {fadd dword ptr[f2]}
-            WaterDrops::ms_splashDuration += 1;
+            if (!nMenuLoops && worldAdvanced)
+                WaterDrops::ms_splashDuration += 1;
         }
     }; injector::MakeInline<HydrantHook2>(pattern.get_first(0), pattern.get_first(6));
 }
