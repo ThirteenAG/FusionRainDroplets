@@ -83,11 +83,11 @@ Every game has a release of its own: click its name for the download and the ins
 </tr>
 <tr>
 <td align="center" valign="middle"><a href="https://github.com/ThirteenAG/FusionRainDroplets/releases/tag/gtav">Grand Theft Auto V Legacy</a></td>
-<td align="center" valign="middle"></td>
+<td align="center" valign="middle"><img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/rain-droplets/gtav.webp" width="320" alt="Grand Theft Auto V Legacy"></td>
 </tr>
 <tr>
 <td align="center" valign="middle"><a href="https://github.com/ThirteenAG/FusionRainDroplets/releases/tag/gtavenhanced">Grand Theft Auto V Enhanced</a></td>
-<td align="center" valign="middle"></td>
+<td align="center" valign="middle"><img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/rain-droplets/gtavenhanced.webp" width="320" alt="Grand Theft Auto V Enhanced"></td>
 </tr>
 </tbody>
 </table>
@@ -158,7 +158,7 @@ Every game has a release of its own: click its name for the download and the ins
 <tbody>
 <tr>
 <td align="center" valign="middle"><a href="https://github.com/ThirteenAG/FusionRainDroplets/releases/tag/nfsu">Need for Speed: Underground</a></td>
-<td align="center" valign="middle">The game has no rain: a race has rain by chance</td>
+<td align="center" valign="middle"><img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/rain-droplets/nfsu.webp" width="320" alt="Need for Speed Underground"><br>The game has no rain: a race has rain by chance</td>
 </tr>
 <tr>
 <td align="center" valign="middle"><a href="https://github.com/ThirteenAG/FusionRainDroplets/releases/tag/nfsu2">Need for Speed: Underground 2</a></td>
@@ -244,23 +244,23 @@ Every game has a release of its own: click its name for the download and the ins
 </tr>
 <tr>
 <td align="center" valign="middle"><a href="https://github.com/ThirteenAG/FusionRainDroplets/releases/tag/mafiade">Mafia: Definitive Edition</a></td>
-<td align="center" valign="middle"></td>
+<td align="center" valign="middle"><img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/rain-droplets/mafiade.webp" width="320" alt="Mafia Definitive Edition"></td>
 </tr>
 <tr>
 <td align="center" valign="middle"><a href="https://github.com/ThirteenAG/FusionRainDroplets/releases/tag/mafia2de">Mafia II: Definitive Edition</a></td>
-<td align="center" valign="middle"></td>
+<td align="center" valign="middle"><img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/rain-droplets/mafia2de.webp" width="320" alt="Mafia II Definitive Edition"></td>
 </tr>
 <tr>
 <td align="center" valign="middle"><a href="https://github.com/ThirteenAG/FusionRainDroplets/releases/tag/mafia3de">Mafia III: Definitive Edition</a></td>
-<td align="center" valign="middle"></td>
+<td align="center" valign="middle"><img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/rain-droplets/mafia3de.webp" width="320" alt="Mafia III Definitive Edition"></td>
 </tr>
 <tr>
 <td align="center" valign="middle"><a href="https://github.com/ThirteenAG/FusionRainDroplets/releases/tag/lanoire">L.A. Noire</a></td>
-<td align="center" valign="middle"></td>
+<td align="center" valign="middle"><img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/rain-droplets/lanoire.webp" width="320" alt="L.A. Noire"></td>
 </tr>
 <tr>
 <td align="center" valign="middle"><a href="https://github.com/ThirteenAG/FusionRainDroplets/releases/tag/watchdogs">Watch Dogs</a></td>
-<td align="center" valign="middle"></td>
+<td align="center" valign="middle"><img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/rain-droplets/watchdogs.webp" width="320" alt="Watch Dogs"></td>
 </tr>
 <tr>
 <td align="center" valign="middle"><a href="https://github.com/ThirteenAG/FusionRainDroplets/releases/tag/watchdogs2">Watch Dogs 2</a></td>
@@ -268,7 +268,7 @@ Every game has a release of its own: click its name for the download and the ins
 </tr>
 <tr>
 <td align="center" valign="middle"><a href="https://github.com/ThirteenAG/FusionRainDroplets/releases/tag/watchdogslegion">Watch Dogs: Legion</a></td>
-<td align="center" valign="middle"></td>
+<td align="center" valign="middle"><img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/rain-droplets/watchdogslegion.webp" width="320" alt="Watch Dogs Legion"></td>
 </tr>
 <tr>
 <td align="center" valign="middle"><a href="https://github.com/ThirteenAG/FusionRainDroplets/releases/tag/sleepingdogs">Sleeping Dogs: Definitive Edition</a></td>
