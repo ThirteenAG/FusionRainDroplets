@@ -211,6 +211,10 @@ Every game has a release of its own: click its name for the download and the ins
 </thead>
 <tbody>
 <tr>
+<td align="center" valign="middle"><a href="https://github.com/ThirteenAG/FusionRainDroplets/releases/tag/bully">Bully: Scholarship Edition</a></td>
+<td align="center" valign="middle"><img src="release/bully.png" width="320" alt="Rain at Bullworth"><br><img src="release/bully-snow.png" width="320" alt="Winter at Bullworth"></td>
+</tr>
+<tr>
 <td align="center" valign="middle"><a href="https://github.com/ThirteenAG/FusionRainDroplets/releases/tag/mafia">Mafia: The City of Lost Heaven</a></td>
 <td align="center" valign="middle"><img src="https://img.youtube.com/vi/gi6irfmdPeo/maxresdefault.jpg" width="320" alt="Mafia: The City of Lost Heaven"></td>
 </tr>
@@ -264,7 +268,7 @@ Every game has a release of its own: click its name for the download and the ins
 </tr>
 <tr>
 <td align="center" valign="middle"><a href="https://github.com/ThirteenAG/FusionRainDroplets/releases/tag/watchdogs2">Watch Dogs 2</a></td>
-<td align="center" valign="middle"></td>
+<td align="center" valign="middle"><img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/rain-droplets/watchdogs2.webp" width="320" alt="Watch Dogs 2"></td>
 </tr>
 <tr>
 <td align="center" valign="middle"><a href="https://github.com/ThirteenAG/FusionRainDroplets/releases/tag/watchdogslegion">Watch Dogs: Legion</a></td>
@@ -276,7 +280,7 @@ Every game has a release of its own: click its name for the download and the ins
 </tr>
 <tr>
 <td align="center" valign="middle"><a href="https://github.com/ThirteenAG/FusionRainDroplets/releases/tag/farcry">Far Cry</a></td>
-<td align="center" valign="middle"></td>
+<td align="center" valign="middle"><img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/rain-droplets/farcry.webp" width="320" alt="Far Cry"></td>
 </tr>
 <tr>
 <td align="center" valign="middle"><a href="https://github.com/ThirteenAG/FusionRainDroplets/releases/tag/sr2">Saints Row 2</a></td>
