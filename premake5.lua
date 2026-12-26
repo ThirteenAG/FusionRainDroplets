@@ -199,6 +199,10 @@ end
 -- ====================== WIN32 SOLUTION ======================
 PluginsSetup("FusionRainDroplets", "Win32", "x86")
 
+project "Bully.XboxRainDroplets"
+   removefiles { "source/resources/Settings.rc" }
+   files { "source/resources/Bully.rc", "source/settings/text/Bully/*.json" }
+   setpaths("BULLY_SCHOLARSHIP_EDITION_DIR", "Bully.exe", "plugins/")
 project "Driv3r.XboxRainDroplets"
    setpaths("DRIV3R_DIR", "driv3r.exe")
 project "DriverParallelLines.XboxRainDroplets"

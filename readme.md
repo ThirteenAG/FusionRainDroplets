@@ -211,6 +211,10 @@ Every game has a release of its own: click its name for the download and the ins
 </thead>
 <tbody>
 <tr>
+<td align="center" valign="middle"><a href="https://github.com/ThirteenAG/FusionRainDroplets/releases/tag/bully">Bully: Scholarship Edition</a></td>
+<td align="center" valign="middle"><img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/rain-droplets/bully.webp" width="320" alt="Rain at Bullworth"><br><img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/rain-droplets/bully-snow.webp" width="320" alt="Winter at Bullworth"></td>
+</tr>
+<tr>
 <td align="center" valign="middle"><a href="https://github.com/ThirteenAG/FusionRainDroplets/releases/tag/mafia">Mafia: The City of Lost Heaven</a></td>
 <td align="center" valign="middle"><img src="https://img.youtube.com/vi/gi6irfmdPeo/maxresdefault.jpg" width="320" alt="Mafia: The City of Lost Heaven"></td>
 </tr>

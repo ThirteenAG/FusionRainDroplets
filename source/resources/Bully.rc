@@ -1,0 +1,11 @@
+SETTINGS ASISETTINGS XRD_SETTINGS_JSON
+de ASISETTINGS_TEXT "../settings/text/Bully/de.json"
+en ASISETTINGS_TEXT "../settings/text/Bully/en.json"
+es ASISETTINGS_TEXT "../settings/text/Bully/es.json"
+fr ASISETTINGS_TEXT "../settings/text/Bully/fr.json"
+it ASISETTINGS_TEXT "../settings/text/Bully/it.json"
+ja ASISETTINGS_TEXT "../settings/text/Bully/ja.json"
+ko ASISETTINGS_TEXT "../settings/text/Bully/ko.json"
+pl ASISETTINGS_TEXT "../settings/text/Bully/pl.json"
+pt-BR ASISETTINGS_TEXT "../settings/text/Bully/pt-BR.json"
+ru ASISETTINGS_TEXT "../settings/text/Bully/ru.json"

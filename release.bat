@@ -14,6 +14,7 @@ if %errorlevel% neq 0 (
 )
 
 for %%x in (
+Bully.FusionRainDroplets
 GTAIV.FusionRainDroplets
 GTA3.FusionRainDroplets
 GTAVC.FusionRainDroplets
