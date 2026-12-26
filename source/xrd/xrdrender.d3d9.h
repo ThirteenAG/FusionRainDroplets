@@ -99,6 +99,12 @@ namespace Xrd
             return pDevice != nullptr;
         }
 
+        // Some games make a new device when a reset fails
+        bool UpdateNative(void* pNative) override
+        {
+            return pNative == pDevice;
+        }
+
         void Shutdown() override
         {
             ReleaseResources();
