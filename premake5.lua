@@ -220,6 +220,8 @@ project "GTAIV.XboxRainDroplets"
 project "Mafia.XboxRainDroplets"
    files { "source/xrd/xrdrender.d3d9.cpp" }
    setpaths("MAFIA_DIR", "GameV12.exe")
+project "Mercenaries2.XboxRainDroplets"
+   setpaths("MERCENARIES2_DIR", "Mercenaries2.exe", "plugins/")
 project "Scarface.XboxRainDroplets"
    setpaths("SCARFACE_DIR", "Scarface.exe")
 project "UltimateSpiderMan.XboxRainDroplets"

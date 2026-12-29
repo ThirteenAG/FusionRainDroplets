@@ -219,6 +219,10 @@ Every game has a release of its own: click its name for the download and the ins
 <td align="center" valign="middle"><img src="https://img.youtube.com/vi/gi6irfmdPeo/maxresdefault.jpg" width="320" alt="Mafia: The City of Lost Heaven"></td>
 </tr>
 <tr>
+<td align="center" valign="middle"><a href="https://github.com/ThirteenAG/FusionRainDroplets/releases/tag/mercenaries2">Mercenaries 2: World in Flames</a></td>
+<td align="center" valign="middle"><img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/rain-droplets/mercenaries2.webp" width="320" alt="Rain at sea in Mercenaries 2"></td>
+</tr>
+<tr>
 <td align="center" valign="middle"><a href="https://github.com/ThirteenAG/FusionRainDroplets/releases/tag/manhunt">Manhunt</a></td>
 <td align="center" valign="middle"><img src="https://img.youtube.com/vi/1ll6uchi8fQ/mqdefault.jpg" width="320" alt="Manhunt"></td>
 </tr>

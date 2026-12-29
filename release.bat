@@ -27,6 +27,7 @@ NFSUnderground2.FusionRainDroplets
 Scarface.FusionRainDroplets
 UltimateSpiderMan.FusionRainDroplets
 Manhunt.FusionRainDroplets
+Mercenaries2.FusionRainDroplets
 MaxPayne.FusionRainDroplets
 MaxPayne2.FusionRainDroplets
 MaxPayne3.FusionRainDroplets

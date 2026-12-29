@@ -32,6 +32,9 @@
   "Mafia.XboxRainDroplets": {
     "games": [ { "name": "Mafia", "exe": [ "GameV12.exe" ] } ]
   },
+  "Mercenaries2.XboxRainDroplets": {
+    "games": [ { "name": "Mercenaries 2: World in Flames", "exe": [ "Mercenaries2.exe" ] } ]
+  },
   "Scarface.XboxRainDroplets": {
     "games": [ { "name": "Scarface: The World Is Yours", "exe": [ "Scarface.exe" ] } ],
     "settings": [ "MAIN.BloodDrops" ]
