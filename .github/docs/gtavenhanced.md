@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/rain-droplets/gtavenhanced.webp" width="760" alt="Grand Theft Auto V Enhanced: Rain on a Los Santos freeway with drops on the camera">
+
 [Download](https://github.com/ThirteenAG/FusionRainDroplets/releases/download/gtavenhanced/GTAVEnhanced.FusionRainDroplets.zip) · [Source Code](https://github.com/ThirteenAG/FusionRainDroplets/blob/master/source/GTAVEnhanced.XboxRainDroplets.cpp)
 
 </div>

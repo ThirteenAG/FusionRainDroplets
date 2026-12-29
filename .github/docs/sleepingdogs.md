@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/SleepingDogs.FusionRainDroplets/MAIN.Enabled.1.full.webp" width="760" alt="Sleeping Dogs: A rainy night in Hong Kong with drops on the camera">
+
 [Download](https://github.com/ThirteenAG/FusionRainDroplets/releases/download/sleepingdogs/SleepingDogs.FusionRainDroplets.zip) · [Source Code](https://github.com/ThirteenAG/FusionRainDroplets/blob/master/source/SleepingDogs.XboxRainDroplets.cpp)
 
 </div>

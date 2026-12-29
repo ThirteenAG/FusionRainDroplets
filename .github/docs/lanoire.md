@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/rain-droplets/lanoire.webp" width="760" alt="L.A. Noire: Rain in Los Angeles with drops on the camera">
+
 [Download](https://github.com/ThirteenAG/FusionRainDroplets/releases/download/lanoire/LANoire.FusionRainDroplets.zip) · [Source Code](https://github.com/ThirteenAG/FusionRainDroplets/blob/master/source/LANoire.XboxRainDroplets.cpp)
 
 </div>

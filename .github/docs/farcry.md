@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/rain-droplets/farcry.webp" width="760" alt="Far Cry: A jungle path with rain drops on the camera">
+
 [Download](https://github.com/ThirteenAG/FusionRainDroplets/releases/download/farcry/FarCry.FusionRainDroplets.zip) · [Download x64](https://github.com/ThirteenAG/FusionRainDroplets/releases/download/farcry/FarCry.FusionRainDroplets64.zip) · [Source Code](https://github.com/ThirteenAG/FusionRainDroplets/blob/master/source/FarCry.XboxRainDroplets.cpp)
 
 </div>

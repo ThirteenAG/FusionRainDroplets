@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/rain-droplets/mafia2de.webp" width="760" alt="Mafia II: Definitive Edition: Rain in Empire Bay with drops on the camera">
+
 [Download](https://github.com/ThirteenAG/FusionRainDroplets/releases/download/mafia2de/Mafia2DE.FusionRainDroplets.zip) · [Source Code](https://github.com/ThirteenAG/FusionRainDroplets/blob/master/source/Mafia2DE.XboxRainDroplets.cpp)
 
 </div>

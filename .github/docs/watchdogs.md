@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/rain-droplets/watchdogs.webp" width="760" alt="Watch Dogs: A wet Chicago street at night with rain drops on the camera">
+
 [Download](https://github.com/ThirteenAG/FusionRainDroplets/releases/download/watchdogs/WatchDogs.FusionRainDroplets.zip) · [Source Code](https://github.com/ThirteenAG/FusionRainDroplets/blob/master/source/WatchDogs.XboxRainDroplets.cpp)
 
 </div>

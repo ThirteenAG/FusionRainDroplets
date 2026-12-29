@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/rain-droplets/watchdogs2.webp" width="760" alt="Watch Dogs 2: Rain in San Francisco with drops on the camera">
+
 [Download](https://github.com/ThirteenAG/FusionRainDroplets/releases/download/watchdogs2/WatchDogs2.FusionRainDroplets.zip) · [Source Code](https://github.com/ThirteenAG/FusionRainDroplets/blob/master/source/WatchDogs2.XboxRainDroplets.cpp)
 
 </div>

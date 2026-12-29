@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/rain-droplets/mafiade.webp" width="760" alt="Mafia: Definitive Edition: Rain in Lost Heaven with drops on the camera">
+
 [Download](https://github.com/ThirteenAG/FusionRainDroplets/releases/download/mafiade/MafiaDE.FusionRainDroplets.zip) · [Source Code](https://github.com/ThirteenAG/FusionRainDroplets/blob/master/source/MafiaDE.XboxRainDroplets.cpp)
 
 </div>

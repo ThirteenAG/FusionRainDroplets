@@ -1,5 +1,9 @@
 <div align="center">
 
+<img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/rain-droplets/bully.webp" width="760" alt="Bully: Rain at Bullworth Academy with drops on the camera">
+
+<img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/rain-droplets/bully-snow.webp" width="760" alt="Bully: Winter at Bullworth with snow on the camera">
+
 [Download](https://github.com/ThirteenAG/FusionRainDroplets/releases/download/bully/Bully.FusionRainDroplets.zip) · [Source Code](https://github.com/ThirteenAG/FusionRainDroplets/blob/master/source/Bully.XboxRainDroplets.cpp)
 
 </div>

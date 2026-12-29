@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/MaxPayne.FusionRainDroplets/MAIN.Enabled.1.full.webp" width="760" alt="Max Payne: A snowy New York street with snow on the camera">
+
 [Download](https://github.com/ThirteenAG/FusionRainDroplets/releases/download/maxpayne/MaxPayne.FusionRainDroplets.zip) · [Source Code](https://github.com/ThirteenAG/FusionRainDroplets/blob/master/source/MaxPayne.XboxRainDroplets.cpp)
 
 </div>

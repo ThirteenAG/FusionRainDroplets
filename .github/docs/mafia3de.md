@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/rain-droplets/mafia3de.webp" width="760" alt="Mafia III: Definitive Edition: Rain in New Bordeaux with drops on the camera">
+
 [Download](https://github.com/ThirteenAG/FusionRainDroplets/releases/download/mafia3de/Mafia3DE.FusionRainDroplets.zip) · [Source Code](https://github.com/ThirteenAG/FusionRainDroplets/blob/master/source/Mafia3DE.XboxRainDroplets.cpp)
 
 </div>

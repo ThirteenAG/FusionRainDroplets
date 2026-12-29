@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/rain-droplets/mercenaries2.webp" width="760" alt="Mercenaries 2: A boat at sea in the rain with drops on the camera">
+
 [Download](https://github.com/ThirteenAG/FusionRainDroplets/releases/download/mercenaries2/Mercenaries2.FusionRainDroplets.zip) · [Source Code](https://github.com/ThirteenAG/FusionRainDroplets/blob/master/source/Mercenaries2.XboxRainDroplets.cpp)
 
 </div>
