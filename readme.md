@@ -103,11 +103,11 @@ Every game has a release of its own: click its name for the download and the ins
 </thead>
 <tbody>
 <tr>
-<td align="center" valign="middle"><a href="https://github.com/ThirteenAG/FusionRainDroplets/releases/tag/ppsspp">PPSSPP - GTA LCS / VCS, Splinter Cell Essentials</a></td>
+<td align="center" valign="middle"><a href="https://github.com/ThirteenAG/FusionRainDroplets/releases/tag/ppsspp">PPSSPP - GTA LCS / VCS, Splinter Cell Essentials, Silent Hill: Shattered Memories</a></td>
 <td align="center" valign="middle"><img src="https://img.youtube.com/vi/eREh5a8Q9Ds/mqdefault.jpg" width="320" alt="PPSSPP"></td>
 </tr>
 <tr>
-<td align="center" valign="middle"><a href="https://github.com/ThirteenAG/FusionRainDroplets/releases/tag/pcsx2f">PCSX2F - GTA LCS / VCS, True Crime NYC</a></td>
+<td align="center" valign="middle"><a href="https://github.com/ThirteenAG/FusionRainDroplets/releases/tag/pcsx2f">PCSX2F - GTA LCS / VCS, True Crime NYC, Silent Hill: Shattered Memories</a></td>
 <td align="center" valign="middle"><img src="https://img.youtube.com/vi/3qz5W3WlUeY/mqdefault.jpg" width="320" alt="PCSX2F"></td>
 </tr>
 </tbody>

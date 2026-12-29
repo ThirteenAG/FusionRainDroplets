@@ -13,12 +13,13 @@
 - **Grand Theft Auto: Vice City Stories** (`0x4F32A11F`, `0xB3AD1EA4`)
 - **Grand Theft Auto: Liberty City Stories** (`0x7EA439F5`)
 - **True Crime New York City** (`0x42A9C4EC`, `0x7A9D67B8`, `0x77B4F13C`, `0xB1AC3BEB`)
+- **Silent Hill: Shattered Memories** (`0x61A7E622`)
 
 ## Installation
 
 1. Download and install [PCSX2F](https://github.com/ASI-Factory/PCSX2-Fork-With-Plugins/releases/tag/latest) (PCSX2 Fork With Plugins; the plugin does not work in regular PCSX2).
 2. Download [Fusion Rain Droplets for PCSX2F x64](https://github.com/ThirteenAG/FusionRainDroplets/releases/download/pcsx2f/PCSX2F.FusionRainDroplets64.zip) and unpack the content of the archive to the PCSX2F root directory, where the exe is located.
-3. Launch a compatible game - the drops of the effect are visible while it rains.
+3. Launch a compatible game - the drops of the effect are visible while it rains, and flakes while it snows in Shattered Memories.
 
 Used Xbox Rain Droplets before? Delete the old `PCSX2F.XboxRainDroplets64.asi` and `PLUGINS/PCSX2F.XboxRainDroplets.elf`: while the old plugin is there, the emulator shows a message and closes.
 

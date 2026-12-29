@@ -299,7 +299,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag: ppsspp
-          title: "PPSSPP (GTA LCS / GTA VCS / Splinter Cell Essentials)"
+          title: "PPSSPP (GTA LCS / GTA VCS / Splinter Cell Essentials / Silent Hill: Shattered Memories)"
           bodyFile: .github/docs/ppsspp.md
           artifacts: bin/PPSSPP.FusionRainDroplets.zip, bin/PPSSPP.FusionRainDroplets64.zip
       - name: PCSX2F.FusionRainDroplets
@@ -308,7 +308,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag: pcsx2f
-          title: "PCSX2F (GTA LCS / GTA VCS/ True Crime New York City)"
+          title: "PCSX2F (GTA LCS / GTA VCS / True Crime New York City / Silent Hill: Shattered Memories)"
           bodyFile: .github/docs/pcsx2f.md
           artifacts: bin/PCSX2F.FusionRainDroplets64.zip
       - name: SplinterCell.FusionRainDroplets

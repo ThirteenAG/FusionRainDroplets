@@ -3,6 +3,7 @@
     "main.cpp",
     "Stories.cpp",
     "Essentials.cpp",
+    "ShatteredMemories.cpp",
     "../../../external/injector/include/psp/injector.c",
     "../../../external/injector/include/psp/log.c",
     "../../../external/injector/include/psp/patterns.c",

@@ -14,11 +14,11 @@ extern "C" int module_start(SceSize, void*)
     if (!console::portable::Start("GTA3", "ms0:/PSP/PLUGINS/PPSSPP.FusionRainDroplets/PPSSPP.FusionRainDroplets.ini", "ms0:/PSP/PLUGINS/PPSSPP.FusionRainDroplets/PPSSPP.FusionRainDroplets.log"))
     {
         SceKernelModuleInfo info{};
-        if (!console::portable::Emulator() || !console::portable::FindModule("SplinterCellPSP", info))
+        if (!console::portable::Emulator() || (!console::portable::FindModule("SplinterCellPSP", info) && !console::portable::FindModule("SilentHill", info)))
             return -1;
         console::portable::Attach(info);
     }
     rain::beforeUI.packet = uint32_t(uintptr_t(XboxRainDropletsData));
     sceKernelDelayThread(110000);
-    return (rain::Stories() || rain::Essentials()) ? 0 : -1;
+    return (rain::Stories() || rain::Essentials() || rain::ShatteredMemories()) ? 0 : -1;
 }

@@ -73,4 +73,5 @@ inline uintptr_t FrameCall(uintptr_t target)
 }
 bool Stories();
 bool Essentials();
+bool ShatteredMemories();
 }

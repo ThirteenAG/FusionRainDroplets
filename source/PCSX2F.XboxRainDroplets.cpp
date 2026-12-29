@@ -73,6 +73,8 @@ struct XRData {
     float FillScreenMoving_amount;
     int32_t FillScreenMoving_isBlood;
 
+    float ms_snowIntensity;
+
 #ifdef __cplusplus
     bool Enabled(uint64_t ptr)
     {
@@ -289,6 +291,17 @@ bool UpdateDroplets()
         return false;
 
     WaterDrops::ms_rainIntensity = pXRData->GetRainIntensity(0);
+
+    // The lens goes back to drops when it rains again or once the last flake is gone.
+    if (pXRData->ms_snowIntensity > 0.0f)
+    {
+        WaterDrops::SetSnow(true);
+        WaterDrops::ms_rainIntensity = pXRData->ms_snowIntensity;
+    }
+    else if (WaterDrops::ms_rainIntensity > 0.0f || WaterDrops::ms_numDrops == 0)
+    {
+        WaterDrops::SetSnow(false);
+    }
 
     WaterDrops::bRadial = false;
 
