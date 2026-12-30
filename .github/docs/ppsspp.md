@@ -27,5 +27,5 @@ Used Xbox Rain Droplets before? Delete the old `PPSSPP.XboxRainDroplets.asi` / `
 ## Notes
 
 - All rendering backends are compatible (Direct3D 11, Direct3D 9, OpenGL, Vulkan).
-- The drops are drawn before the HUD of the game, so the interface stays on top of them.
+- The drops are drawn over the finished picture, so they also appear on the HUD of the game.
 - Change the settings on [fusionfix.io](https://fusionfix.io) or in FusionFixHub; changes apply while the game runs. They are stored in the `.cfg` next to the plugin.
