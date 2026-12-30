@@ -234,7 +234,8 @@ namespace Frame
             view->GetResource(&resource);
             resource->Release();
         }
-        if (resource && resource == backBuffer)
+        // An overlay binds the back buffer once more, over the one of the game: that one says nothing about the HUD
+        if (resource && resource == backBuffer && boundTarget && boundTarget != backBuffer)
             hudTarget = boundTarget;
         boundTarget = resource;
         hudView = resource && resource == hudTarget ? view : nullptr;
