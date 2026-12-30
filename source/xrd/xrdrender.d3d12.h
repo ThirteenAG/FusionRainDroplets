@@ -216,8 +216,12 @@ namespace Xrd
             if (!pTexture)
                 return;
 
+            // the texture is read by the lists still in flight
             if (pTexture->resource)
+            {
+                WaitForGpu();
                 Retire((ID3D12Resource*)pTexture->resource);
+            }
 
             delete pTexture;
         }
