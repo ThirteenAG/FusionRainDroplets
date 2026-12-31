@@ -153,7 +153,7 @@ void InitD3DDrv()
         });
     }
 
-    // UD3DRenderDevice::SetRes, where the game releases its resources before Reset
+    // UD3DRenderDevice::SetRes, where the game releases its resources and the device
     if (bDigitalLayout)
         pattern = hook::module_pattern(GetModuleHandle(L"D3DDrv"), "8B CE E8 ? ? ? ? 8B 07");
     else // retail
@@ -161,6 +161,9 @@ void InitD3DDrv()
     static auto DeviceResetHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
     {
         WaterDrops::Reset();
+        // The game destroys the device here and makes a new one. It can do so twice without a frame in between, so the
+        // old device has to be forgotten along with what was made on it
+        Xrd::Shutdown();
     });
 }
 

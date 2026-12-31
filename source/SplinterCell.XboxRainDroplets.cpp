@@ -151,6 +151,9 @@ void InitD3DDrv()
     static auto DeviceResetHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
     {
         WaterDrops::Reset();
+        // The game destroys the device here and makes a new one. It can do so twice without a frame in between, so the
+        // old device has to be forgotten along with what was made on it
+        Xrd::Shutdown();
 
         auto SafeRelease = [](auto ppT)
         {
