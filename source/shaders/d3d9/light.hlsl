@@ -53,8 +53,11 @@ float4 PSMain(float4 color : COLOR0, float2 atlas : TEXCOORD0, float2 scene : TE
     float3 gathered = energy / (weight + 0.5);
     float3 average = plain / max(falloffSum, 0.001);
 
-    // What is left of the frame around the light is the light itself, and the
-    // colour of it is not pushed out of its own grey here: a drop may not be
-    // brighter than the light it took, and the field is where both are kept.
-    return float4(max(gathered - average * 1.25, 0), 1);
+    float3 excess = max(gathered - average * 1.25, 0);
+    // Measure saturation before the surrounding colour is subtracted.
+    float brightest = max(gathered.r, max(gathered.g, gathered.b));
+    float darkest = min(gathered.r, min(gathered.g, gathered.b));
+    float strength = smoothstep(0.15, 0.45, (brightest - darkest) / max(brightest, 0.001));
+    float grey = dot(excess, float3(0.2126, 0.7152, 0.0722));
+    return float4(lerp(grey, excess, strength), 1);
 }

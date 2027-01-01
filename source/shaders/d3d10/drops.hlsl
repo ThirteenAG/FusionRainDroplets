@@ -170,14 +170,12 @@ VSOutput VSMain(VSInput input)
         // anything else that is brighter than everything near it.
         float3 excess = max(gathered - average * LightFloor, 0.0f);
 
-        // The colour of it is pushed out of its own grey, which is what the water
-        // of the drop does with a light: what is added is the colour of the lamp
-        // and not the grey of the frame it was found in, so a drop next to the
-        // tail light of a car is as red as the light is. Its brightness is left
-        // where the gather put it, so a drop does not start to glow where the
-        // scenery got brighter.
-        float grey = dot(excess, float3(0.2126f, 0.7152f, 0.0722f));
-        float3 light = max(grey + (excess - grey) * LightChroma, 0.0f);
+        // Measure saturation before the surrounding colour is subtracted.
+        float brightest = max(gathered.r, max(gathered.g, gathered.b));
+        float darkest = min(gathered.r, min(gathered.g, gathered.b));
+        float strength = smoothstep(0.15, 0.45, (brightest - darkest) / max(brightest, 0.001));
+        float grey = dot(excess, float3(0.2126, 0.7152, 0.0722));
+        float3 light = max(grey + (excess - grey) * (LightChroma * strength), 0.0f);
 
         // What a drop takes from a light fades in as the drop comes near it
         // instead of switching on, which is what keeps the colour of a drop from

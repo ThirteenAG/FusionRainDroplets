@@ -116,7 +116,7 @@ namespace Xrd
             // A device that is lost, or whose last reset failed, has dropped its shaders already and crashes when
             // asked to delete one: the handles are only forgotten then.
             if (pDevice && FAILED(pDevice->TestCooperativeLevel()))
-                pDropShader = pBlurShader = pBlurSquareShader = pSoftShader = pLightShader = pFadeShader = pFlakeShader = pGlintShader = 0;
+                pDropShader = pBlurShader = pBlurSquareShader = pSoftShader = pCandidateShader = pLightShader = pFadeShader = pFlakeShader = pGlintShader = 0;
             ReleaseResources();
             // a target handed over before the reset may be gone with it
             pTargetOverride = nullptr;
@@ -743,7 +743,7 @@ namespace Xrd
         // area less one and a half times the grey of the frame it was found in, and
         // a constant of a shader of model 1 holds no more than one, so what is
         // passed in is the light, then what of it is beyond its own grey, and then
-        // half of that again, see lightPS8.hlsl.
+        // half of that again, see candidatePS8.hlsl.
         static constexpr float LightChroma = 2.5f;
 
         void ReleaseResources()
@@ -752,6 +752,11 @@ namespace Xrd
             if (pBlurShader) { pDevice->DeletePixelShader(pBlurShader); pBlurShader = 0; }
             if (pBlurSquareShader) { pDevice->DeletePixelShader(pBlurSquareShader); pBlurSquareShader = 0; }
             if (pSoftShader) { pDevice->DeletePixelShader(pSoftShader); pSoftShader = 0; }
+            if (pCandidateShader)
+            {
+                pDevice->DeletePixelShader(pCandidateShader);
+                pCandidateShader = 0;
+            }
             if (pLightShader) { pDevice->DeletePixelShader(pLightShader); pLightShader = 0; }
             if (pFadeShader) { pDevice->DeletePixelShader(pFadeShader); pFadeShader = 0; }
             if (pFlakeShader) { pDevice->DeletePixelShader(pFlakeShader); pFlakeShader = 0; }
@@ -1056,6 +1061,7 @@ namespace Xrd
             pBlurShader = CreateShader(bPs14 ? IDR_BLUR8PS14 : IDR_BLUR8PS11);
             pBlurSquareShader = CreateShader(bPs14 ? IDR_BLURSQ8PS14 : IDR_BLURSQ8PS11);
             pSoftShader = CreateShader(bPs14 ? IDR_SOFT8PS14 : IDR_SOFT8PS11);
+            pCandidateShader = CreateShader(IDR_CANDIDATE8PS);
             pLightShader = CreateShader(bPs14 ? IDR_LIGHT8PS14 : IDR_LIGHT8PS11);
             // The fade of the light out of the depth of the frame is a pass of its own
             // and not part of the light, and a game that hands out no depth of its own
@@ -1066,7 +1072,7 @@ namespace Xrd
             pGlintShader = bPs14 ? CreateShader(IDR_GLINT8PS14) : 0;
 
             bShaderDrops = pDropShader != 0 && pBlurShader != 0 && pBlurSquareShader != 0 &&
-                pSoftShader != 0 && pLightShader != 0;
+                pSoftShader != 0 && pCandidateShader != 0 && pLightShader != 0;
         }
 
         // The module the shaders are a resource of, which is the module of the game
@@ -1320,14 +1326,11 @@ namespace Xrd
                 SetStageSampler(stage);
             }
 
-            // what is taken off the light for being the frame around it and not the
-            // light itself, the whole of it, because the floor is in the field, and
-            // what of its own colour the light keeps
-            const float params[4] = { 0.0f, 0.0f, -1.0f, 0.0f };
+            const float mean[4] = { 1.0f / 3, 1.0f / 3, 1.0f / 3, 0.27f };
             const float luma[4] = { 0.2126f, 0.7152f, 0.0722f, 0.0f };
-            const float chroma[4] = { 1.0f, LightChroma - 2.0f, 0.0f, -LightRampLow * 4.0f };
-            const float peak[4] = { 0.5f, 0.5f, 0.5f, 0.0f };
-            pDevice->SetPixelShaderConstant(0, params, 1);
+            const float chroma[4] = { 1.0f, LightChroma - 2.0f, 0.8f, -LightRampLow * 4.0f };
+            const float peak[4] = { 0.5f, 0.5f, 0.5f, -0.012f };
+            pDevice->SetPixelShaderConstant(0, mean, 1);
             pDevice->SetPixelShaderConstant(1, luma, 1);
             pDevice->SetPixelShaderConstant(2, chroma, 1);
             pDevice->SetPixelShaderConstant(3, peak, 1);
@@ -1513,20 +1516,9 @@ namespace Xrd
             FieldPass(pFields[FIELD_SCRATCH2], pFieldSurfaces[FIELD_SCRATCH], 32.0f, FIELD_DIAGONAL_A, 0.25f, false);
             FieldPass(pScratch, pFieldSurfaces[FIELD_AROUND], 32.0f, FIELD_DIAGONAL_B, 0.25f * LightFloor, false);
 
-            // The light itself: the texel of the field the drop is in against the frame
-            // around it, which is what stands out of it and what the drop is coloured
-            // by (see lightPS8.hlsl). The texel and not a blur of a square of them: a
-            // light of the size of a rear light of a car is a texel or two of the field,
-            // and anything wider than that averages the light away into the frame around
-            // it. Both sides of the comparison are the frame itself and not the square
-            // of it, because one of the two is taken off the other and a square of the
-            // frame grows twice as fast as the frame does: an area of the frame a third
-            // of the way to white would stand out of the frame around it only for being
-            // squared, so every building of a skyline would be a light of its own.
-            //
-            // The floor is what decides how far out of the frame around a drop a light
-            // has to stand, see LightFloor.
-            LightPass(pFrame, pAround, pFieldSurfaces[FIELD_LIGHT]);
+            // Suppress colour from nearly grey sources before spreading the light.
+            LightPass(pFrame, pAround, pFieldSurfaces[FIELD_SCRATCH], pCandidateShader);
+            LightPass(pScratch, pFrame, pFieldSurfaces[FIELD_LIGHT]);
 
             // What the light of a drop is, spread over the frame around the light the
             // way the gather of the other renderers reads it: the gather of a drop is
@@ -1708,6 +1700,7 @@ namespace Xrd
         DWORD pBlurShader = 0;
         DWORD pBlurSquareShader = 0;
         DWORD pSoftShader = 0;
+        DWORD pCandidateShader = 0;
         DWORD pLightShader = 0;
         // What of the light is close enough to the camera to fall on a drop of the
         // rain on the glass in front of it, see fadePS8.hlsl and FadePass.

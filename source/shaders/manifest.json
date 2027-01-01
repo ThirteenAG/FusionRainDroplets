@@ -4,6 +4,18 @@
     {
       "kind": "fxc",
       "sources": [
+        "d3d8/candidatePS8.hlsl"
+      ],
+      "output": "d3d8/candidatePS8.cso",
+      "profile": "ps_1_1",
+      "entry": "main",
+      "flags": [
+        "/LD"
+      ]
+    },
+    {
+      "kind": "fxc",
+      "sources": [
         "d3d8/blurPS8.hlsl"
       ],
       "output": "d3d8/blurPS8_14.cso",
